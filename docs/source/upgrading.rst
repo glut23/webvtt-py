@@ -4,8 +4,64 @@ Upgrading
 Upgrading to 0.9.0
 ------------------
 
-0.9.0 has changes that may need updates to the code using the library. The
+0.9.0 has changes that may need updates to the code using the library. These
+are the ones most likely to need them, with what to change. The
 :doc:`history` lists all of them.
+
+
+Cue tags across line breaks
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``text``, ``voice`` and ``voices`` read cue tags across line breaks, as
+WebVTT does, instead of in each line. A ``<`` on one line with a ``>`` on a
+later one is now a tag, and the text between them is left out of ``text``.
+Write a ``<`` that is text as ``&lt;``, for example with
+``webvtt.escape()``:
+
+.. code-block:: python
+
+    import webvtt
+
+    caption = webvtt.Caption(text='a < b\nc > d')
+    # before: 'a < b\nc > d'
+    caption.text  # 'a  d'
+
+    caption = webvtt.Caption(text=webvtt.escape('a < b') + '\nc > d')
+    caption.raw_text  # 'a &lt; b\nc > d'
+
+A tag that spans lines joins them in ``text``, so ``text`` can have fewer
+lines than ``lines``. Use ``lines`` or ``raw_text`` for the lines as they are
+written:
+
+.. code-block:: python
+
+    caption = webvtt.Caption(text=['a <b', 'c> d'])
+    caption.lines  # ['a <b', 'c> d']
+    caption.text   # 'a  d'
+
+
+Voice names
+~~~~~~~~~~~
+
+``voice`` and ``voices`` remove the leading and trailing ASCII whitespace of
+voice names and collapse runs of it to a single space, read names that span
+lines, and read voice spans with classes of any character. Only ASCII
+whitespace ends the name of a tag, so ``<v`` followed by a no-break space is
+not a voice span. Code that stripped the names itself can use them as they
+are returned:
+
+.. code-block:: python
+
+    import webvtt
+
+    # before: 'Bob   Smith '
+    webvtt.Caption(text='<v  Bob   Smith >Hi</v>').voice  # 'Bob Smith'
+
+    # before: None
+    webvtt.Caption(text='<v.lo-ud Bob>Hi</v>').voice  # 'Bob'
+
+    # before: 'Bob'
+    webvtt.Caption(text='<v\xa0Bob>Hi</v>').voice  # None
 
 
 Preparing for 1.0
