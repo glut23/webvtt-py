@@ -90,6 +90,64 @@ class TestUtils(unittest.TestCase):
                 self.assertTrue(link.is_symlink())
                 self.assertEqual(target.read_text(), text)
 
+    def test_write_to_a_symbolic_link_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            link = pathlib.Path(folder) / 'loop.vtt'
+            try:
+                link.symlink_to(link.name)
+            except OSError as exc:
+                self.skipTest(f'cannot create symbolic link: {exc}')
+            with self.assertRaises(OSError):
+                _write_text_file(link, 'captions')
+            self.assertTrue(link.is_symlink())
+
+    def test_write_updates_other_hard_links(self):
+        with tempfile.TemporaryDirectory() as folder:
+            original = pathlib.Path(folder) / 'original.vtt'
+            original.write_bytes(b'old')
+            link = pathlib.Path(folder) / 'linked.vtt'
+            link.hardlink_to(original)
+            _write_text_file(link, 'new', 'utf-8')
+            self.assertTrue(original.samefile(link))
+            self.assertEqual(original.read_bytes(), b'new')
+
+    def test_write_in_place_if_staging_directory_is_denied(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            original = path.stat()
+            with mock.patch('tempfile.TemporaryDirectory',
+                            side_effect=PermissionError):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertTrue(os.path.samestat(original, path.stat()))
+            self.assertEqual(path.read_bytes(), b'new')
+
+    def test_replace_copies_owner_and_group_where_permitted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            for results in ([None], [PermissionError, None],
+                            [PermissionError, PermissionError]):
+                with self.subTest(results=results):
+                    original = path.stat()
+                    with mock.patch.object(os, 'chown', create=True,
+                                           side_effect=results) as chown:
+                        _write_text_file(path, 'new', 'utf-8')
+                    calls = [mock.call(mock.ANY, original.st_uid,
+                                       original.st_gid)]
+                    if len(results) == 2:
+                        calls.append(mock.call(mock.ANY, -1, original.st_gid))
+                    self.assertEqual(chown.call_args_list, calls)
+                    self.assertEqual(path.read_bytes(), b'new')
+
+    def test_replace_without_chown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            with mock.patch.object(os, 'chown', None, create=True):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertEqual(path.read_bytes(), b'new')
+
     @unittest.skipUnless(os.name == 'posix', 'requires POSIX file modes')
     def test_write_permissions(self):
         with tempfile.TemporaryDirectory() as folder:
