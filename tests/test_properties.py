@@ -122,6 +122,8 @@ class TestRoundTrip(unittest.TestCase):
              expected_format='vtt')
     @example(caption_list=[Caption(text='1\n0:--&gt; b')],
              expected_format='vtt')
+    @example(caption_list=[Caption(text='1\n0:0 ,0 --&gt; b')],
+             expected_format='vtt')
     def test_lossless_round_trip_uses_representable_format(
             self, caption_list, expected_format
             ):
@@ -130,11 +132,11 @@ class TestRoundTrip(unittest.TestCase):
             r'<(?:(?:b|i|u|font)(?=[ \t\n\f\r>])[^>]*|'
             r'/[ \t\n\f\r]*(?:b|i|u|font)[ \t\n\f\r]*)>',
             re.IGNORECASE | re.ASCII)
-        # a line of digits followed by one that starts like cue timings
-        # starts a new cue in SRT; whitespace in a line is any but a line
-        # break, as in the SRT reader
+        # a line of digits followed by one that starts with digits and a
+        # colon, with the arrow anywhere after them, starts a new cue in SRT;
+        # whitespace in a line is any but a line break, as in the SRT reader
         cue_start = re.compile(
-            r'^[^\S\n]*[0-9]+[^\S\n]*\n[^\S\n]*[0-9]+:\S*[^\S\n]*-->',
+            r'^[^\S\n]*[0-9]+[^\S\n]*\n[^\S\n]*[0-9]+:[^\n]*-->',
             re.MULTILINE)
         requires_vtt = any(
             literal_markup.search(caption.text)

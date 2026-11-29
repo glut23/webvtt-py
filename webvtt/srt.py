@@ -24,11 +24,12 @@ from . import utils
 
 _TIMESTAMP = r'[0-9]+:[0-9]{1,2}:[0-9]{1,2}[,.][0-9]+'
 
-# A line that starts with digits and a colon followed by the arrow is taken
-# as cue timings, so malformed timings, such as those without the hours,
+# A line that starts with digits and a colon, with the arrow anywhere after
+# them, is taken as cue timings, so malformed timings, such as those without
+# the hours or with a stray space, as in ``00:00:03 ,000 --> 00:00:04,000``,
 # are reported as invalid cue blocks, while an ordinary arrow in caption
 # text, as in ``a --> b``, does not start a new cue.
-_TIMINGS_START = re.compile(r'\s*[0-9]+:\S*\s*-->')
+_TIMINGS_START = re.compile(r'\s*[0-9]+:.*-->')
 
 # a character of a CSS identifier, or an escape, as in ``c\+1`` or ``\31 a``.
 # Each character matches one alternative only, and a hex escape takes all

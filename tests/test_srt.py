@@ -150,11 +150,30 @@ class TestSRTModule(unittest.TestCase):
                 self.assertTrue(
                     issues[0].message.startswith('Invalid cue block'))
 
+    def test_timings_with_a_stray_space_are_not_caption_text(self):
+        for payload, line in (
+                (['', '2', '00:00:03 ,000 --> 00:00:04,000', 'b'], 5),
+                (['2', '00:00:03 ,000 --> 00:00:04,000', 'b'], 4),
+                (['', '00:00:03 ,000 --> 00:00:04,000', 'b'], 5),
+                (['2', '10:30 is when --> x', 'b'], 4)):
+            with self.subTest(payload=payload):
+                issues = []
+                captions = srt.parse(
+                    ['1', '00:00:01,000 --> 00:00:02,000', 'a', *payload],
+                    issues)
+                self.assertEqual([c.text for c in captions], ['a'])
+                self.assertEqual([(i.line, i.lines) for i in issues],
+                                 [(line, [p for p in payload if p])])
+                self.assertTrue(
+                    issues[0].message.startswith('Invalid cue block'))
+
     def test_content_needs_timings_after_the_first_index(self):
         self.assertTrue(srt.is_valid_content(
             ['1', '00:01,000 --> 00:02,000', 'a']))
         self.assertTrue(srt.is_valid_content(
             ['', '1', '00:00:01,000 --> 00:00:02,000', 'a']))
+        self.assertTrue(srt.is_valid_content(
+            ['1', '00:00:01 ,000 --> 00:00:02,000', 'a']))
         self.assertFalse(srt.is_valid_content(['1', 'a --> b']))
         with self.assertRaises(MalformedFileError):
             srt.parse(['1', 'a --> b'])
