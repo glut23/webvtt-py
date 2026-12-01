@@ -947,6 +947,31 @@ class TestVTTModule(unittest.TestCase):
             ['are you done with your chunk yet almost', ' ']
             )
 
+    def test_parse_replaces_null_characters(self):
+        output = vtt.parse([
+            'WEBVTT',
+            '',
+            'NOTE a\x00comment',
+            '',
+            'id\x00',
+            '00:00:00.000 --> 00:00:01.000',
+            'text\x00',
+            'line\x00two',
+            ])
+        self.assertEqual(len(output.captions), 1)
+        caption = output.captions[0]
+        self.assertEqual(caption.identifier, 'id\ufffd')
+        self.assertListEqual(caption.lines, ['text\ufffd', 'line\ufffdtwo'])
+        self.assertListEqual(output.header_comments, ['a\ufffdcomment'])
+
+    def test_parse_strict_null_after_header_keyword(self):
+        with self.assertRaises(MalformedFileError) as cm:
+            vtt.parse(['WEBVTT\x00'], strict=True)
+        self.assertEqual(
+            str(cm.exception),
+            "line 1: Invalid header 'WEBVTT\ufffd'"
+            )
+
     def test_parse_empty_line_ends_cue(self):
         output = vtt.parse(
             textwrap.dedent('''
