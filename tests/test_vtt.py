@@ -721,7 +721,7 @@ class TestVTTModule(unittest.TestCase):
                 NOTE footer comment
 
                 NOTE end of file
-            ''').strip()
+            ''').strip() + '\n'
             )
 
     def test_to_str(self):
@@ -791,7 +791,29 @@ class TestVTTModule(unittest.TestCase):
                 NOTE footer comment
 
                 NOTE end of file
-            ''').strip()
+            ''').strip() + '\n'
+            )
+
+    def test_to_str_footer_comment_ends_with_line_break(self):
+        # a comment block ends with a line terminator, as a cue block does
+        content = textwrap.dedent('''
+            WEBVTT
+
+            00:00:01.000 --> 00:00:02.000
+            Hello
+
+            NOTE end of file
+            ''').lstrip()
+
+        output = vtt.parse(content.split('\n'))
+
+        self.assertEqual(
+            vtt.to_str(output.captions,
+                       output.styles,
+                       output.header_comments,
+                       output.footer_comments
+                       ),
+            content
             )
 
     def test_parse_ignores_malformed_cue_block(self):

@@ -2885,7 +2885,7 @@ class TestWebVTT(unittest.TestCase):
                     NOTE
                     where we can also see a
                     two line comment
-                    ''').strip()
+                    ''').strip() + '\n'
                 )
 
     def test_clean_cue_tags(self):

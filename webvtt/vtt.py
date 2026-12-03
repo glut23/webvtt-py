@@ -942,10 +942,9 @@ def _to_str(
             output.extend(_format_comments(caption.comments))
         output.extend(WebVTTCueBlock.format_lines(caption))
 
-    if not footer_comments:
-        output.append('')
-
     output.extend(_format_comments(footer_comments))
+    # the last cue or comment block ends with a line terminator
+    output.append('')
 
     return '\n'.join(output)
 
