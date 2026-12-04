@@ -979,7 +979,7 @@ class TestVTTModule(unittest.TestCase):
         # a setting with U+FFFD in its value is not valid, and is ignored
         self.assertEqual(str(first.settings), 'align:start\ufffd line:0')
         self.assertIsNone(first.settings.align)
-        self.assertEqual(first.settings.line, 0)
+        self.assertEqual(first.settings.line, '0')
         self.assertEqual(str(second.settings), 'align:end line:\ufffd')
         self.assertEqual(second.settings.align, 'end')
         self.assertIsNone(second.settings.line)
