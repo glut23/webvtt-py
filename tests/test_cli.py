@@ -500,6 +500,17 @@ class CLICommandTestCase(unittest.TestCase):
 
 class CLIShiftTestCase(CLICommandTestCase):
 
+    def test_shift_to_stdout_ends_with_line_break_after_comment(self):
+        pathlib.Path(self.vtt_file).write_text(
+            'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n\n'
+            'NOTE end of file\n'
+            )
+        self.assertEqual(
+            self.run_cli(['shift', self.vtt_file, '1']),
+            'WEBVTT\n\n00:00:02.000 --> 00:00:03.000\nHello\n\n'
+            'NOTE end of file\n'
+            )
+
     def test_shift_to_stdout(self):
         self.assertEqual(
             self.run_cli(['shift', self.vtt_file, '1.25']),
