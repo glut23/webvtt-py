@@ -1074,6 +1074,26 @@ class CLIValidateTestCase(CLICommandTestCase):
             'not defined\n'
             )
 
+    def test_validate_repeated_identifiers(self):
+        path = os.path.join(self.temp_dir.name, 'identifiers.vtt')
+        output, status = self.validate(
+            'WEBVTT\n\n'
+            'REGION\nid:fred\n\n'
+            'REGION\nid:fred\n\n'
+            'intro\n00:00:01.000 --> 00:00:02.000\na\n\n'
+            'intro\n00:00:02.000 --> 00:00:03.000 region:fred\nb\n',
+            path
+            )
+
+        self.assertEqual(status, 1)
+        self.assertEqual(
+            output,
+            f"{path}: caption 2: error: has the cue identifier 'intro', "
+            'which caption 1 already has\n'
+            f"{path}: caption 2: error: is in the region 'fred', which more "
+            'than one region defines\n'
+            )
+
     def test_validate_warnings_only(self):
         path = os.path.join(self.temp_dir.name, 'warnings.vtt')
         output, status = self.validate(
