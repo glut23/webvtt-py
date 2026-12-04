@@ -64,6 +64,32 @@ are returned:
     webvtt.Caption(text='<v\xa0Bob>Hi</v>').voice  # None
 
 
+Repeated identifiers in validate()
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``validate()`` and ``webvtt validate`` report a caption with the cue
+identifier of an earlier caption as an ``identifier`` error, and a caption in
+a region whose identifier more than one region defines as a ``region``
+error, as WebVTT requires both identifiers to be unique. A file without
+errors before can have them now, and ``webvtt validate`` then exits with
+status 1. Give the captions and regions unique identifiers, or remove the
+cue identifiers that are not needed:
+
+.. code-block:: python
+
+    import webvtt
+
+    vtt = webvtt.WebVTT(captions=[
+        webvtt.Caption(0, 1, 'one', identifier='intro'),
+        webvtt.Caption(2, 3, 'two', identifier='intro'),
+        ])
+    # before: []
+    [issue.code for issue in vtt.validate()]  # ['identifier']
+
+    vtt.captions[1].identifier = None
+    vtt.validate()  # []
+
+
 Preparing for 1.0
 ~~~~~~~~~~~~~~~~~
 
