@@ -619,9 +619,10 @@ path to read the saved captions. On Windows, close any handles that prevent
 replacement before saving.
 
 Saving follows symbolic links and keeps the permission bits of a regular
-file. Where permitted, it also keeps the owner and group. Files with
-multiple hard links are updated in place so every name sees the new
-captions. Saving also writes in place when the directory permissions
+file. Where permitted, it also keeps the owner and group, but not access
+control lists or extended attributes, which the new file does not have.
+Files with multiple hard links are updated in place so every name sees the
+new captions. Saving also writes in place when the directory permissions
 prevent creating a temporary folder. An interrupted in-place write can
 leave a partial file. Power loss can cause data loss in either case.
 
