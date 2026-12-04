@@ -7,6 +7,7 @@ import os
 import io
 import typing
 import warnings
+from collections import Counter
 from collections.abc import Generator, Iterable, Iterator, Sequence
 
 from . import vtt, utils
@@ -911,8 +912,10 @@ class WebVTT:
 
         Errors are for captions that are not valid WebVTT: an end time that
         is not after the start time, a start time before that of the previous
-        caption, which `sort` fixes, or a ``region`` cue setting of a region
-        that is not defined. Warnings are for captions that are valid but
+        caption, which `sort` fixes, a cue identifier that an earlier caption
+        already has, or a ``region`` cue setting of a region that is not
+        defined or that more than one region defines, as WebVTT requires
+        identifiers to be unique. Warnings are for captions that are valid but
         likely have a mistake: a caption that overlaps an earlier one in
         time, or a caption without text.
 
@@ -923,7 +926,10 @@ class WebVTT:
             problem
         """
         issues = []
-        region_ids = {region.id for region in self.regions if region.id}
+        region_counts = Counter(
+            region.id for region in self.regions if region.id
+            )
+        first_with_identifier: dict[str, int] = {}
         previous: Caption | None = None
 
         for index, caption in enumerate(self.captions):
@@ -946,12 +952,10 @@ class WebVTT:
                     ))
             previous = caption
 
-            region = caption.settings.region
-            if region is not None and region not in region_ids:
-                issues.append(ValidationIssue(
-                    index, 'region', 'error',
-                    f'is in the region {region!r}, which is not defined'
-                    ))
+            issues.extend(_repeated_identifier(
+                index, caption, first_with_identifier
+                ))
+            issues.extend(_region_issues(index, caption, region_counts))
 
             if not caption.text.strip():
                 issues.append(ValidationIssue(
@@ -1087,6 +1091,65 @@ def _list_or_new(items: list[_T] | None) -> list[_T]:
     :returns: the list, or a new empty list
     """
     return [] if items is None else items
+
+
+def _repeated_identifier(
+        index: int,
+        caption: Caption,
+        first_with_identifier: dict[str, int]
+        ) -> list[ValidationIssue]:
+    """
+    Return an error for a caption with the cue identifier of an earlier one.
+
+    WebVTT requires the cue identifiers of a file to be unique, so the
+    second and later captions with an identifier are reported, naming the
+    first one.
+
+    :param index: the index of the caption in the captions
+    :param caption: the caption
+    :param first_with_identifier: the index of the first caption with each
+        identifier, which the identifier of the caption is added to
+    :returns: a list with the ``identifier`` error, or an empty list
+    """
+    identifier = caption.identifier
+    if not identifier:
+        return []
+    first = first_with_identifier.setdefault(identifier, index)
+    if first == index:
+        return []
+    return [ValidationIssue(
+        index, 'identifier', 'error',
+        f'has the cue identifier {identifier!r}, which caption {first + 1} '
+        'already has'
+        )]
+
+
+def _region_issues(
+        index: int,
+        caption: Caption,
+        region_counts: Counter[str]
+        ) -> list[ValidationIssue]:
+    """
+    Return an error for a caption in a region that is not defined once.
+
+    The ``region`` cue setting refers to a region by its identifier, which
+    WebVTT requires to be unique, so a region that is not defined, or that
+    more than one region defines, is reported on the captions in it.
+
+    :param index: the index of the caption in the captions
+    :param caption: the caption
+    :param region_counts: the number of regions with each identifier
+    :returns: a list with the ``region`` error, or an empty list
+    """
+    region = caption.settings.region
+    if region is None or region_counts[region] == 1:
+        return []
+    reason = ('is not defined' if region_counts[region] == 0
+              else 'more than one region defines')
+    return [ValidationIssue(
+        index, 'region', 'error',
+        f'is in the region {region!r}, which {reason}'
+        )]
 
 
 def _overlaps(captions: list[Caption]) -> list[ValidationIssue]:

@@ -1271,7 +1271,10 @@ The errors are for captions that are not valid WebVTT:
 * ``timing``: the end time is not after the start time
 * ``order``: the caption starts before the previous one, as WebVTT requires
   the captions in order of start time
-* ``region``: the ``region`` cue setting is a region that is not defined
+* ``identifier``: the cue identifier is used by an earlier caption, as
+  WebVTT requires every cue identifier in a file to be unique
+* ``region``: the ``region`` cue setting is a region that is not defined,
+  or whose identifier more than one region defines
 
 The warnings are for captions that are valid WebVTT but likely have a
 mistake:

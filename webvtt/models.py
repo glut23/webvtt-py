@@ -1360,7 +1360,7 @@ class ParseIssue:
 
 
 _ValidationCode = typing.Literal[
-    'timing', 'order', 'region', 'overlap', 'empty'
+    'timing', 'order', 'identifier', 'region', 'overlap', 'empty'
     ]
 _Severity = typing.Literal['error', 'warning']
 
@@ -1373,9 +1373,11 @@ class ValidationIssue:
     :param index: the index of the caption in ``captions``, from 0
     :param code: the kind of problem: ``timing`` for an end that is not
         after the start, ``order`` for a caption that starts before the
-        previous one, ``region`` for a region that is not defined,
-        ``overlap`` for a caption that overlaps an earlier one, or
-        ``empty`` for a caption without text
+        previous one, ``identifier`` for a cue identifier that an earlier
+        caption already has, ``region`` for a region that is not defined
+        or that more than one region defines, ``overlap`` for a caption
+        that overlaps an earlier one, or ``empty`` for a caption without
+        text
     :param severity: ``error`` when the captions are not valid WebVTT, or
         ``warning`` when they are valid but likely have a mistake
     :param message: a description of the problem, where captions are
