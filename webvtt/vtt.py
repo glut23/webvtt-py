@@ -351,6 +351,9 @@ def parse(
     """
     Parse VTT captions from lines of text.
 
+    As in the WebVTT parser algorithm, each U+0000 NULL is replaced with
+    U+FFFD REPLACEMENT CHARACTER before parsing.
+
     :param lines: lines of text
     :param strict: raise an error on blocks that are not valid WebVTT
         instead of ignoring them
@@ -362,6 +365,7 @@ def parse(
     :raises MalformedCaptionError: if strict and a block is not valid
         WebVTT
     """
+    lines = [line.replace('\x00', '\ufffd') for line in lines]
     if not is_valid_content(lines):
         raise MalformedFileError('Invalid format')
     if strict and not _starts_with_keyword(lines[0], 'WEBVTT'):
@@ -942,10 +946,9 @@ def _to_str(
             output.extend(_format_comments(caption.comments))
         output.extend(WebVTTCueBlock.format_lines(caption))
 
-    if not footer_comments:
-        output.append('')
-
     output.extend(_format_comments(footer_comments))
+    # the last cue or comment block ends with a line terminator
+    output.append('')
 
     return '\n'.join(output)
 

@@ -8,11 +8,23 @@ Changes that may need updates to the code using the library:
 
 * Saving a subtitle file, HLS segment or playlist normally replaces the file once writing finishes. On POSIX, reopen the path to read the new contents. On Windows, close handles that prevent replacement before saving. Saving writes in place when the file has multiple hard links or directory permissions prevent creating a temporary folder. Replacement protects against an interrupted process. Data can still be lost on power failure (#246)
 * Voice names have leading and trailing ASCII whitespace stripped and runs of ASCII whitespace collapsed to a single space, only ASCII whitespace ends the name of a cue tag, so a no-break space after ``<v`` does not start a voice name, and voice spans can have classes with any character, as in ``<v.lo-ud Bob>``. Cue tags are read across line breaks in ``text``, ``voice``, ``voices`` and when reading and writing SRT, joining the lines that a tag spans in ``text`` and in SRT and SBV output, also with ``keep_formatting``, and a ``<`` on one line with a ``>`` on a later one is read as a tag, leaving out the text between them (#221, #223, #241)
+* ``validate()`` and ``webvtt validate`` report a caption with the cue identifier of an earlier caption as an ``identifier`` error, and a caption in a region whose identifier more than one region defines as a ``region`` error, as WebVTT requires both identifiers to be unique, so files that had no errors can have them now. Writing such files is unchanged (#257)
+
+* ``Caption.text``, ``voice`` and ``voices`` resolve character references once; ``raw_text``, ``lines`` and WebVTT output keep the original cue text. Voice names normalize ASCII whitespace after resolving references, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #219)
+
+* ``Caption.text``, ``voice`` and ``voices`` resolve character references once; ``raw_text``, ``lines`` and WebVTT output keep the original cue text. Voice names normalize ASCII whitespace after resolving references, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #219)
+
+* SRT and SBV input treats character references as literal text and escapes non-markup ampersands and angle brackets into WebVTT cue syntax. Only supported SRT tags are read as markup, so comparisons before a formatting tag and unknown tags keep their text. Numeric text lines followed by ordinary arrow expressions are kept instead of being misread as cue timings. SRT output with ``keep_formatting`` resolves each text token once, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
+
+* SRT and SBV treat only ASCII whitespace as blank lines, preserving nonbreaking-space cues and lines. ``validate()`` uses the same ASCII whitespace rule for empty text, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
+
+* Reading WebVTT replaces each U+0000 NULL with U+FFFD REPLACEMENT CHARACTER, as the WebVTT parser algorithm does, instead of keeping it in cue identifiers, text, settings, comments and the header, thanks to `@anandprivate06 <https://github.com/anandprivate06>`_ (#254, #255)
 
 Changes:
 
 * Added a setter for ``Caption.raw_text``, which takes cue text, and ``webvtt.escape()``, which escapes ``&``, ``<`` and ``>`` in plain text for cue text. Setting ``Caption.text`` to a value with ``&``, ``<`` or ``>`` raises a ``DeprecationWarning``, as from 1.0 it takes plain text and escapes them: set cue tags with ``raw_text`` (#189)
 * Encode all HLS segments before writing any, so an encoding error in a later segment does not create or overwrite earlier segment files (#240)
+* WebVTT output with footer comments ends with a line break, as WebVTT ends a comment block with one, as it already did without them, thanks to `@kevincommits <https://github.com/kevincommits>`_ (#256)
 
 0.8.0 (08-11-2026)
 ------------------

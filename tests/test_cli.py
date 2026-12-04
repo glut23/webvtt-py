@@ -500,6 +500,17 @@ class CLICommandTestCase(unittest.TestCase):
 
 class CLIShiftTestCase(CLICommandTestCase):
 
+    def test_shift_to_stdout_ends_with_line_break_after_comment(self):
+        pathlib.Path(self.vtt_file).write_text(
+            'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n\n'
+            'NOTE end of file\n'
+            )
+        self.assertEqual(
+            self.run_cli(['shift', self.vtt_file, '1']),
+            'WEBVTT\n\n00:00:02.000 --> 00:00:03.000\nHello\n\n'
+            'NOTE end of file\n'
+            )
+
     def test_shift_to_stdout(self):
         self.assertEqual(
             self.run_cli(['shift', self.vtt_file, '1.25']),
@@ -1072,6 +1083,26 @@ class CLIValidateTestCase(CLICommandTestCase):
             'caption 1, which starts at 00:00:05.000\n'
             f"{path}: caption 2: error: is in the region 'fred', which is "
             'not defined\n'
+            )
+
+    def test_validate_repeated_identifiers(self):
+        path = os.path.join(self.temp_dir.name, 'identifiers.vtt')
+        output, status = self.validate(
+            'WEBVTT\n\n'
+            'REGION\nid:fred\n\n'
+            'REGION\nid:fred\n\n'
+            'intro\n00:00:01.000 --> 00:00:02.000\na\n\n'
+            'intro\n00:00:02.000 --> 00:00:03.000 region:fred\nb\n',
+            path
+            )
+
+        self.assertEqual(status, 1)
+        self.assertEqual(
+            output,
+            f"{path}: caption 2: error: has the cue identifier 'intro', "
+            'which caption 1 already has\n'
+            f"{path}: caption 2: error: is in the region 'fred', which more "
+            'than one region defines\n'
             )
 
     def test_validate_warnings_only(self):

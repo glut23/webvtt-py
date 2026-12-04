@@ -24,6 +24,13 @@ PATH_TO_SAMPLES = pathlib.Path(__file__).resolve().parent / 'samples'
 
 class TestWebVTT(unittest.TestCase):
 
+    def test_from_string_replaces_null_characters(self):
+        vtt = webvtt.from_string(
+            'WEBVTT\n\nid\x00\n00:00:00.000 --> 00:00:01.000\ntext\x00\n'
+            )
+        self.assertEqual(vtt[0].identifier, 'id\ufffd')
+        self.assertEqual(vtt[0].text, 'text\ufffd')
+
     def test_save_keeps_previous_file_on_replace_error(self):
         captions = webvtt.from_string(
             'WEBVTT\n\n00:00.000 --> 00:01.000\nnew caption\n')
@@ -1822,12 +1829,102 @@ class TestWebVTT(unittest.TestCase):
                 )
             ])
 
+    def test_validate_identifier(self):
+        vtt = webvtt.WebVTT(captions=[
+            Caption('00:00:01.000', '00:00:02.000', 'a', identifier='intro'),
+            Caption('00:00:02.000', '00:00:03.000', 'b', identifier='intro'),
+            Caption('00:00:03.000', '00:00:04.000', 'c', identifier='intro'),
+            Caption('00:00:04.000', '00:00:05.000', 'd', identifier='outro')
+            ])
+        self.assertEqual(vtt.validate(), [
+            webvtt.ValidationIssue(
+                1, 'identifier', 'error',
+                "has the cue identifier 'intro', which caption 1 already has"
+                ),
+            webvtt.ValidationIssue(
+                2, 'identifier', 'error',
+                "has the cue identifier 'intro', which caption 1 already has"
+                )
+            ])
+
+    def test_validate_identifier_compared_as_written(self):
+        vtt = webvtt.WebVTT(captions=[
+            Caption('00:00:01.000', '00:00:02.000', 'a', identifier='a'),
+            Caption('00:00:02.000', '00:00:03.000', 'b', identifier='b'),
+            Caption('00:00:03.000', '00:00:04.000', 'c', identifier='A'),
+            Caption('00:00:04.000', '00:00:05.000', 'd', identifier='a '),
+            Caption('00:00:05.000', '00:00:06.000', 'e'),
+            Caption('00:00:06.000', '00:00:07.000', 'f'),
+            Caption('00:00:07.000', '00:00:08.000', 'g', identifier=''),
+            Caption('00:00:08.000', '00:00:09.000', 'h', identifier=''),
+            Caption('00:00:09.000', '00:00:10.000', 'i', identifier='b'),
+            Caption('00:00:10.000', '00:00:11.000', 'j', identifier='a')
+            ])
+        self.assertEqual(
+            [(i.index, i.code, i.message) for i in vtt.validate()],
+            [(8, 'identifier',
+              "has the cue identifier 'b', which caption 2 already has"),
+             (9, 'identifier',
+              "has the cue identifier 'a', which caption 1 already has")]
+            )
+
+    def test_validate_issues_of_a_caption_in_order(self):
+        vtt = webvtt.WebVTT(
+            captions=[
+                Caption('00:00:05.000', '00:00:06.000', 'a', identifier='x'),
+                Caption('00:00:02.000', '00:00:01.000', '', identifier='x',
+                        settings='region:fred')
+                ],
+            regions=[Region(id='fred'), Region(id='fred')]
+            )
+        self.assertEqual(
+            [(i.index, i.code) for i in vtt.validate()],
+            [(1, 'timing'), (1, 'order'), (1, 'identifier'), (1, 'region'),
+             (1, 'empty')]
+            )
+
+    def test_validate_region_defined_twice_without_captions(self):
+        vtt = webvtt.WebVTT(
+            captions=[Caption('00:00:01.000', '00:00:02.000', 'a')],
+            regions=[Region(id='fred'), Region(id='fred')]
+            )
+        self.assertEqual(vtt.validate(), [])
+
+    def test_validate_region_defined_twice(self):
+        vtt = webvtt.from_string(textwrap.dedent('''\
+            WEBVTT
+
+            REGION
+            id:fred
+
+            REGION
+            id:fred
+
+            00:00:01.000 --> 00:00:02.000 region:fred
+            a
+
+            00:00:02.000 --> 00:00:03.000 region:bob
+            b
+            '''))
+        self.assertEqual(vtt.validate(), [
+            webvtt.ValidationIssue(
+                0, 'region', 'error',
+                "is in the region 'fred', which more than one region defines"
+                ),
+            webvtt.ValidationIssue(
+                1, 'region', 'error',
+                "is in the region 'bob', which is not defined"
+                )
+            ])
+
     def test_validate_empty(self):
         vtt = webvtt.WebVTT(captions=[
             Caption('00:00:01.000', '00:00:02.000', ''),
             Caption('00:00:02.000', '00:00:03.000', ['', '  ']),
             Caption('00:00:03.000', '00:00:04.000', '<b> </b>'),
-            Caption('00:00:04.000', '00:00:05.000', 'text')
+            Caption('00:00:04.000', '00:00:05.000', 'text'),
+            Caption('00:00:05.000', '00:00:06.000', '&nbsp;'),
+            Caption('00:00:06.000', '00:00:07.000', '\xa0')
             ])
         self.assertEqual(
             [(i.index, i.code, i.severity, i.message)
@@ -2906,7 +3003,7 @@ class TestWebVTT(unittest.TestCase):
                     NOTE
                     where we can also see a
                     two line comment
-                    ''').strip()
+                    ''').strip() + '\n'
                 )
 
     def test_clean_cue_tags(self):
@@ -3171,7 +3268,8 @@ class TestParseSBV(unittest.TestCase):
                 ).save_as_srt(output, keep_formatting=True)
 
             self.assertEqual(
-                (PATH_TO_SAMPLES / 'styles_colours.srt').read_text(),
+                (PATH_TO_SAMPLES / 'styles_colours.srt').read_text()
+                .replace('2 &lt; 3', '2 < 3'),
                 output.read_text()
                 )
 

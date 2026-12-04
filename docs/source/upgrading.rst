@@ -64,6 +64,101 @@ are returned:
     webvtt.Caption(text='<v\xa0Bob>Hi</v>').voice  # None
 
 
+Character references in text
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``text``, ``voice`` and ``voices`` resolve character references such as
+``&amp;`` and ``&lt;``, so they return the text a viewer reads. ``raw_text``,
+``lines`` and WebVTT output keep the references as written. SRT and SBV
+output have the resolved text too, also SRT with ``keep_formatting``. Code
+that resolved the references itself, as with ``html.unescape``, would now
+resolve them twice, so that ``&amp;lt;`` becomes ``<`` instead of ``&lt;``:
+remove that step, and use ``raw_text`` where the references are needed:
+
+.. code-block:: python
+
+    import webvtt
+
+    caption = webvtt.Caption(text='Tom &amp; Jerry &lt;3')
+    # before: 'Tom &amp; Jerry &lt;3'
+    caption.text      # 'Tom & Jerry <3'
+    caption.raw_text  # 'Tom &amp; Jerry &lt;3'
+
+    # before: 'Tom &amp; Jerry'
+    webvtt.Caption(text='<v Tom &amp; Jerry>Hi</v>').voice  # 'Tom & Jerry'
+
+
+Text of SRT and SBV files
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The text of SRT and SBV files is read as it is shown, and escaped into
+``raw_text`` as WebVTT cue text, so nothing in it is lost or read as a tag.
+``&`` is text, so ``&amp;`` in an SRT file stays ``&amp;`` in ``text``,
+including in the SRT files that ``save_as_srt`` wrote up to 0.8.0, which
+wrote references as they were. Only the ``b``, ``i``, ``u`` and ``font`` tags
+and the ``{\anN}`` position tags of SRT are read as markup, so other tags,
+such as ``<v Bob>``, are text, and SBV has no markup at all:
+
+.. code-block:: python
+
+    import webvtt
+
+    vtt = webvtt.from_string(
+        '1\n00:00:00,000 --> 00:00:01,000\nTom &amp; Jerry <3 <v Bob>Hi\n',
+        format='srt'
+        )
+    # before: 'Tom &amp; Jerry Hi'
+    vtt[0].text      # 'Tom &amp; Jerry <3 <v Bob>Hi'
+    vtt[0].raw_text  # 'Tom &amp;amp; Jerry &lt;3 &lt;v Bob&gt;Hi'
+
+    vtt = webvtt.from_string('0:00:00.000,0:00:01.000\n<i>a</i> & b\n',
+                             format='sbv')
+    # before: 'a & b'
+    vtt[0].text  # '<i>a</i> & b'
+
+SRT cannot tell literal text such as ``<b>`` or ``{\an8}`` from markup, so
+save captions with such text as WebVTT to keep it.
+
+Only ASCII whitespace makes a line blank or a caption empty, as in WebVTT. A
+no-break space is text, so a line with only no-break spaces is kept when
+reading SRT and SBV, a caption with only a no-break space is written to them
+instead of left out, and ``validate()`` does not report it as empty:
+
+.. code-block:: python
+
+    import webvtt
+
+    vtt = webvtt.WebVTT(captions=[webvtt.Caption(0, 1, '\xa0')])
+    # before: ['empty']
+    [issue.code for issue in vtt.validate()]  # []
+
+
+Repeated identifiers in validate()
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``validate()`` and ``webvtt validate`` report a caption with the cue
+identifier of an earlier caption as an ``identifier`` error, and a caption in
+a region whose identifier more than one region defines as a ``region``
+error, as WebVTT requires both identifiers to be unique. A file without
+errors before can have them now, and ``webvtt validate`` then exits with
+status 1. Give the captions and regions unique identifiers, or remove the
+cue identifiers that are not needed:
+
+.. code-block:: python
+
+    import webvtt
+
+    vtt = webvtt.WebVTT(captions=[
+        webvtt.Caption(0, 1, 'one', identifier='intro'),
+        webvtt.Caption(2, 3, 'two', identifier='intro'),
+        ])
+    # before: []
+    [issue.code for issue in vtt.validate()]  # ['identifier']
+
+    vtt.captions[1].identifier = None
+    vtt.validate()  # []
+
+
 Preparing for 1.0
 ~~~~~~~~~~~~~~~~~
 
