@@ -205,6 +205,14 @@ class TestText(unittest.TestCase):
         self.assertNotIn('>', escaped)
 
     @untimed
+    @given(st.lists(st.text(st.characters(exclude_categories=('Cs',),
+                                          exclude_characters='\r\n')),
+                    min_size=1, max_size=4))
+    def test_text_of_escaped_text_is_the_text(self, lines):
+        caption = Caption(text=[webvtt.escape(line) for line in lines])
+        self.assertEqual(caption.text, '\n'.join(lines))
+
+    @untimed
     @given(st.lists(st.text(st.sampled_from('<>/ab v.\t')),
                     min_size=1, max_size=4))
     def test_text_has_no_tags(self, lines):
