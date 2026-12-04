@@ -1235,7 +1235,7 @@ class TestCaption(unittest.TestCase):
                  '&lt;b&gt;literal&lt;/b&gt;']
         constructed = Caption(text=lines)
         assigned = Caption(text='old text')
-        assigned.text = lines
+        assigned.raw_text = lines
         for caption in (constructed, assigned):
             self.assertEqual(caption.text, 'Tom & Jerry\n<b>literal</b>')
             self.assertEqual(caption.voice, 'Bob & Alice')
