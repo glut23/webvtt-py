@@ -26,6 +26,13 @@ PATH_TO_SAMPLES = pathlib.Path(__file__).resolve().parent / 'samples'
 
 class TestWebVTT(unittest.TestCase):
 
+    def test_from_string_replaces_null_characters(self):
+        vtt = webvtt.from_string(
+            'WEBVTT\n\nid\x00\n00:00:00.000 --> 00:00:01.000\ntext\x00\n'
+            )
+        self.assertEqual(vtt[0].identifier, 'id\ufffd')
+        self.assertEqual(vtt[0].text, 'text\ufffd')
+
     def test_from_string(self):
         vtt = webvtt.from_string(textwrap.dedent("""
             WEBVTT

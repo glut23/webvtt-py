@@ -17,6 +17,8 @@ Changes that may need updates to the code using the library:
 
 * SRT and SBV treat only ASCII whitespace as blank lines, preserving nonbreaking-space cues and lines. ``validate()`` uses the same ASCII whitespace rule for empty text, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
 
+* Reading WebVTT replaces each U+0000 NULL with U+FFFD REPLACEMENT CHARACTER, as the WebVTT parser algorithm does, instead of keeping it in cue identifiers, text, settings, comments and the header, thanks to `@anandprivate06 <https://github.com/anandprivate06>`_ (#254, #255)
+
 Changes:
 
 * Added a setter for ``Caption.raw_text``, which takes cue text, and ``webvtt.escape()``, which escapes ``&``, ``<`` and ``>`` in plain text for cue text. Setting ``Caption.text`` to a value with ``&``, ``<`` or ``>`` raises a ``DeprecationWarning``, as from 1.0 it takes plain text and escapes them: set cue tags with ``raw_text`` (#189)

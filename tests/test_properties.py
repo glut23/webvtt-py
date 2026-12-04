@@ -29,12 +29,13 @@ def lines(exclude=''):
     """
     Return the lines of text that can be written and read back.
 
-    They have no line break, no ``-->``, which starts a new block, and are
-    not only whitespace, which ends the text in SRT and SBV.
+    They have no line break, no ``-->``, which starts a new block, no NULL,
+    which reading WebVTT replaces with U+FFFD, and are not only whitespace,
+    which ends the text in SRT and SBV.
     """
     return st.sampled_from(KEYWORDS) | st.text(
         st.characters(exclude_categories=('Cs',),
-                      exclude_characters='\r\n' + exclude),
+                      exclude_characters='\r\n\x00' + exclude),
         min_size=1
         ).filter(lambda text: '-->' not in text and text.strip())
 

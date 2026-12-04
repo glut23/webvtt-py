@@ -969,6 +969,51 @@ class TestVTTModule(unittest.TestCase):
             ['are you done with your chunk yet almost', ' ']
             )
 
+    def test_parse_replaces_null_characters(self):
+        output = vtt.parse([
+            'WEBVTT',
+            '',
+            'NOTE a\x00comment',
+            '',
+            'id\x00',
+            '00:00:00.000 --> 00:00:01.000',
+            'text\x00',
+            'line\x00two',
+            ])
+        self.assertEqual(len(output.captions), 1)
+        caption = output.captions[0]
+        self.assertEqual(caption.identifier, 'id\ufffd')
+        self.assertListEqual(caption.lines, ['text\ufffd', 'line\ufffdtwo'])
+        self.assertListEqual(output.header_comments, ['a\ufffdcomment'])
+
+    def test_parse_replaces_null_characters_in_settings_and_header(self):
+        output = vtt.parse([
+            'WEBVTT header\x00text',
+            '',
+            '00:00:00.000 --> 00:00:01.000 align:start\x00 line:0',
+            'a',
+            '',
+            '00:00:01.000 --> 00:00:02.000 align:end line:\x00',
+            'b',
+            ])
+        self.assertEqual(output.header_text, 'header\ufffdtext')
+        first, second = output.captions
+        # a setting with U+FFFD in its value is not valid, and is ignored
+        self.assertEqual(str(first.settings), 'align:start\ufffd line:0')
+        self.assertIsNone(first.settings.align)
+        self.assertEqual(first.settings.line, '0')
+        self.assertEqual(str(second.settings), 'align:end line:\ufffd')
+        self.assertEqual(second.settings.align, 'end')
+        self.assertIsNone(second.settings.line)
+
+    def test_parse_strict_null_after_header_keyword(self):
+        with self.assertRaises(MalformedFileError) as cm:
+            vtt.parse(['WEBVTT\x00'], strict=True)
+        self.assertEqual(
+            str(cm.exception),
+            "line 1: Invalid header 'WEBVTT\ufffd'"
+            )
+
     def test_parse_empty_line_ends_cue(self):
         output = vtt.parse(
             textwrap.dedent('''
