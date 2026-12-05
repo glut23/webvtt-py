@@ -19,6 +19,7 @@ Changes that may need updates to the code using the library:
 * SRT and SBV treat only ASCII whitespace as blank lines, preserving nonbreaking-space cues and lines. ``validate()`` uses the same ASCII whitespace rule for empty text, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
 
 * Reading WebVTT replaces each U+0000 NULL with U+FFFD REPLACEMENT CHARACTER, as the WebVTT parser algorithm does, instead of keeping it in cue identifiers, text, settings, comments and the header, thanks to `@anandprivate06 <https://github.com/anandprivate06>`_ (#254, #255)
+* The internal modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils`` are renamed ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and ``webvtt._utils``. Their old names, as in ``webvtt.srt.parse`` or ``from webvtt.utils import CODEC_BOMS``, and ``ParserOutput.from_data`` work until 1.0 with a ``DeprecationWarning``, but patching them no longer changes what the library uses, the classes of these modules have the new module names in ``__module__``, and a star import from an old module brings in only the names it defined. 1.0 also makes private, without a warning first, the class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and ``Region.VALIDATORS`` and the constant ``webvtt.webvtt.DEFAULT_ENCODING``, and removes ``Caption.VOICE_SPAN_PATTERN``, which is not used (#191)
 
 Changes:
 

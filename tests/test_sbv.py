@@ -2,7 +2,7 @@ import io
 import unittest
 import textwrap
 
-from webvtt import sbv
+from webvtt import _sbv as sbv
 from webvtt.errors import MalformedFileError
 from webvtt.models import Caption
 

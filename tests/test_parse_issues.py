@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 import webvtt
-from webvtt import sbv, srt
+from webvtt import _sbv as sbv, _srt as srt
 from webvtt.errors import (
     MalformedCaptionError,
     MalformedFileError,

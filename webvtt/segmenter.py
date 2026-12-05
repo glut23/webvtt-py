@@ -5,7 +5,7 @@ import pathlib
 import re
 from collections.abc import Iterable, Sequence
 
-from . import utils, vtt
+from . import _utils, _vtt
 from .models import (
     Caption, Region, Style, Timestamp, _Position, _position_in_milliseconds
     )
@@ -27,8 +27,8 @@ _EARLIER_OUTPUT_PATTERN = re.compile(
 
 
 def segment(
-        webvtt_path: utils._Path | WebVTT,
-        output: utils._Path,
+        webvtt_path: _utils._Path | WebVTT,
+        output: _utils._Path,
         seconds: int = DEFAULT_SECONDS,
         mpegts: int = DEFAULT_MPEGTS,
         *,
@@ -91,7 +91,7 @@ def segment(
                            captions_file.styles, captions_file.regions)
     files.append((output_folder / _MANIFEST_NAME,
                   _manifest_bytes(segments, seconds, duration)))
-    utils._write_files(files)
+    _utils._write_files(files)
     if overwrite:
         _remove_segments_from(output_folder, len(segments))
 
@@ -261,8 +261,8 @@ def write_segments(
     :raises ValueError: if mpegts is out of range, or the text of a caption
         or style could not be read back
     """
-    utils._write_files(_segment_files(output_folder, segments, mpegts,
-                                      styles, regions))
+    _utils._write_files(_segment_files(output_folder, segments, mpegts,
+                                       styles, regions))
 
 
 def _segment_files(
@@ -279,11 +279,11 @@ def _segment_files(
     metadata = [f'X-TIMESTAMP-MAP=MPEGTS:{mpegts},LOCAL:00:00:00.000']
 
     contents = [
-        vtt._to_str(segment, styles, [], [],
-                    metadata=metadata,
-                    regions=regions,
-                    item_comments=False
-                    )
+        _vtt._to_str(segment, styles, [], [],
+                     metadata=metadata,
+                     regions=regions,
+                     item_comments=False
+                     )
         for segment in segments
         ]
 
@@ -318,7 +318,7 @@ def write_manifest(
         above zero or does not end in the last segment
     """
     content = _manifest_bytes(segments, seconds, duration)
-    utils._write_files([(output_folder / _MANIFEST_NAME, content)])
+    _utils._write_files([(output_folder / _MANIFEST_NAME, content)])
 
 
 def _manifest_bytes(segments: Iterable[Iterable[Caption]], seconds: int,

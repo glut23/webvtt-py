@@ -14,7 +14,7 @@ import pathlib
 
 import webvtt
 from webvtt.models import Caption, Region, Style, Timestamp
-from webvtt.utils import CODEC_BOMS
+from webvtt._utils import CODEC_BOMS
 from webvtt.errors import (
     MalformedFileError, MalformedCaptionError, MissingFilenameError
     )

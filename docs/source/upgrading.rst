@@ -211,6 +211,36 @@ timestamp from a total with ``Timestamp.from_milliseconds`` or
 assigned something other than a ``Timestamp`` or what ``start`` and ``end``
 take, which 1.0 rejects.
 
+The modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and
+``webvtt.utils`` are internal, and renamed ``webvtt._vtt`` and so on. Their
+names through the old modules, as ``webvtt.srt.parse``, raise the warning,
+and 1.0 removes the old modules. Use the public API of the ``webvtt`` package
+instead, see :doc:`package`:
+
+.. code-block:: python
+
+    import webvtt
+
+    # before: webvtt.srt.parse(lines), webvtt.vtt.parse(lines).captions
+    vtt = webvtt.from_string(content, format='srt')
+
+    # before: webvtt.srt.write(f, captions), webvtt.vtt.to_str(...)
+    vtt.write(f, format='srt')
+    text = vtt.to_string('vtt')
+
+Patching or assigning a name through an old module, as with
+``unittest.mock.patch('webvtt.srt.parse')``, no longer changes what the
+library uses, which is in ``webvtt._srt`` and the other internal modules.
+The classes of these modules have the new module names in ``__module__``,
+as ``webvtt._srt``, and a star import from an old module brings in only the
+names it defined, not those it imported, such as ``Caption``.
+The byte order marks of ``webvtt.utils.CODEC_BOMS`` are in the ``codecs``
+module of the standard library, as ``codecs.BOM_UTF8``. 1.0 also makes
+private, without a warning first, the class attributes ``Timestamp.PATTERN``,
+``CueSettings.VALIDATORS`` and ``Region.VALIDATORS``, and
+``webvtt.webvtt.DEFAULT_ENCODING``, and removes
+``Caption.VOICE_SPAN_PATTERN``.
+
 
 Upgrading to 0.8.0
 ------------------

@@ -3,7 +3,7 @@ import unittest
 import io
 import textwrap
 
-from webvtt import srt
+from webvtt import _srt as srt
 from webvtt.errors import MalformedFileError
 from webvtt.models import Caption, Style
 
