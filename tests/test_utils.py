@@ -1,5 +1,7 @@
+import errno
 import os
 import pathlib
+import stat
 import unittest
 import tempfile
 from unittest import mock
@@ -58,6 +60,168 @@ class TestUtils(unittest.TestCase):
                 _write_text_file(str(path), 'Café')
 
             self.assertEqual(path.read_bytes(), 'Café'.encode('utf-16-le'))
+
+    def test_interrupted_write_keeps_previous_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'previous captions')
+            write_bytes = pathlib.Path.write_bytes
+
+            def partial_write(destination, data):
+                write_bytes(destination, data[:3])
+                raise OSError('out of space')
+
+            with mock.patch.object(pathlib.Path, 'write_bytes', partial_write):
+                with self.assertRaisesRegex(OSError, 'out of space'):
+                    _write_text_file(path, 'new captions')
+            self.assertEqual(path.read_bytes(), b'previous captions')
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_errors_name_the_saved_file(self):
+        def full_disk(destination, data):
+            raise OSError(errno.ENOSPC, 'No space left on device',
+                          destination)
+
+        def denied(source, destination):
+            raise PermissionError(errno.EACCES, 'Permission denied', source,
+                                  None, destination)
+
+        for name, patch, error in (
+                ('write', mock.patch.object(pathlib.Path, 'write_bytes',
+                                            full_disk), OSError),
+                ('replace', mock.patch('os.replace', side_effect=denied),
+                 PermissionError)):
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as folder:
+                    path = pathlib.Path(folder) / 'captions.vtt'
+                    path.write_bytes(b'old')
+                    with patch, self.assertRaises(error) as cm:
+                        _write_text_file(path, 'new', 'utf-8')
+                    # the saved file, not the staged one that is removed
+                    self.assertEqual(cm.exception.filename,
+                                     os.path.realpath(path))
+                    self.assertEqual(path.read_bytes(), b'old')
+                    self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_staging_folder_is_named_for_webvtt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            replace = os.replace
+            staged = []
+
+            def record(source, destination):
+                staged.append(pathlib.Path(source).parent.name)
+                replace(source, destination)
+
+            with mock.patch('os.replace', side_effect=record):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertEqual(len(staged), 1)
+            self.assertTrue(staged[0].startswith('.webvtt-'))
+            self.assertEqual(path.read_bytes(), b'new')
+
+    def test_write_through_symbolic_link(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            target = root / 'target.vtt'
+            link = root / 'link.vtt'
+            try:
+                link.symlink_to(target.name)
+            except OSError as exc:
+                self.skipTest(f'cannot create symbolic link: {exc}')
+            for text in ('first', 'second'):
+                _write_text_file(link, text)
+                self.assertTrue(link.is_symlink())
+                self.assertEqual(target.read_text(), text)
+
+    def test_write_to_a_symbolic_link_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            link = pathlib.Path(folder) / 'loop.vtt'
+            try:
+                link.symlink_to(link.name)
+            except OSError as exc:
+                self.skipTest(f'cannot create symbolic link: {exc}')
+            with self.assertRaises(OSError):
+                _write_text_file(link, 'captions')
+            self.assertTrue(link.is_symlink())
+
+    def test_write_updates_other_hard_links(self):
+        with tempfile.TemporaryDirectory() as folder:
+            original = pathlib.Path(folder) / 'original.vtt'
+            original.write_bytes(b'old')
+            link = pathlib.Path(folder) / 'linked.vtt'
+            link.hardlink_to(original)
+            _write_text_file(link, 'new', 'utf-8')
+            self.assertTrue(original.samefile(link))
+            self.assertEqual(original.read_bytes(), b'new')
+
+    def test_write_in_place_if_staging_directory_is_denied(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            original = path.stat()
+            with mock.patch('tempfile.TemporaryDirectory',
+                            side_effect=PermissionError):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertTrue(os.path.samestat(original, path.stat()))
+            self.assertEqual(path.read_bytes(), b'new')
+
+    def test_replace_copies_owner_and_group_where_permitted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            for results in ([None], [PermissionError, None],
+                            [PermissionError, PermissionError]):
+                with self.subTest(results=results):
+                    original = path.stat()
+                    with mock.patch.object(os, 'chown', create=True,
+                                           side_effect=results) as chown:
+                        _write_text_file(path, 'new', 'utf-8')
+                    calls = [mock.call(mock.ANY, original.st_uid,
+                                       original.st_gid)]
+                    if len(results) == 2:
+                        calls.append(mock.call(mock.ANY, -1, original.st_gid))
+                    self.assertEqual(chown.call_args_list, calls)
+                    self.assertEqual(path.read_bytes(), b'new')
+
+    def test_replace_without_chown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            path.write_bytes(b'old')
+            with mock.patch.object(os, 'chown', None, create=True):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertEqual(path.read_bytes(), b'new')
+
+    @unittest.skipUnless(os.name == 'posix', 'requires POSIX file modes')
+    def test_write_permissions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            ordinary = pathlib.Path(folder) / 'ordinary'
+            ordinary.write_bytes(b'')
+            _write_text_file(path, 'first')
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode),
+                             stat.S_IMODE(ordinary.stat().st_mode))
+            path.chmod(0o640)
+            _write_text_file(path, 'second')
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o640)
+
+    def test_write_to_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(OSError):
+                _write_text_file(folder, 'captions')
+            self.assertTrue(pathlib.Path(folder).is_dir())
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'requires a FIFO')
+    def test_write_to_fifo(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fifo = pathlib.Path(folder) / 'captions.vtt'
+            os.mkfifo(fifo)
+            reader = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+            try:
+                _write_text_file(fifo, 'captions', 'utf-8')
+                self.assertTrue(stat.S_ISFIFO(fifo.stat().st_mode))
+                self.assertEqual(os.read(reader, 8), b'captions')
+            finally:
+                os.close(reader)
 
     def test_write_text_file_encoding_error_keeps_file(self):
         for encoding, error in (('ascii', UnicodeEncodeError),

@@ -613,6 +613,21 @@ keeps it, and any other extension is replaced by ``.vtt``, so captions
 read from ``captions.srt`` are saved to ``captions.vtt``. ``save_as_srt()``
 and ``save_as_sbv()`` do the same with ``.srt`` and ``.sbv``.
 
+Saving normally replaces the destination after all its bytes have been
+written. On POSIX, an open handle keeps reading the old file. Reopen the
+path to read the saved captions. On Windows, close any handles that prevent
+replacement before saving.
+
+Saving follows symbolic links and keeps the permission bits of a regular
+file. Where permitted, it also keeps the owner and group, but not access
+control lists or extended attributes, which the new file does not have.
+Files with multiple hard links are updated in place so every name sees the
+new captions. Saving also writes in place when the directory permissions
+prevent creating a temporary folder. An interrupted in-place write can
+leave a partial file. Power loss can cause data loss in either case. A
+process stopped while saving can leave a folder named ``.webvtt-`` and
+random characters next to the file, which can be removed.
+
 
 Retrieving captions as a string
 -------------------------------
