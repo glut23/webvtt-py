@@ -19,7 +19,7 @@ from .models import (
     _unescape_cue_text
     )
 from .errors import MalformedFileError
-from . import utils
+from . import _utils
 
 
 _TIMESTAMP = r'[0-9]+:[0-9]{1,2}:[0-9]{1,2}[,.][0-9]+'
@@ -249,7 +249,7 @@ def _is_index_and_timings(line: str, next_line: str) -> bool:
 
 def _iter_cue_blocks(
         lines: Sequence[str]
-        ) -> Generator[utils._NumberedBlock, None, None]:
+        ) -> Generator[_utils._NumberedBlock, None, None]:
     """
     Iterate blocks of text, also splitting a block where a cue starts.
 
@@ -261,7 +261,7 @@ def _iter_cue_blocks(
     :param lines: lines of text
     :returns: the line number where each block starts, from 1, and its lines
     """
-    index_block: utils._NumberedBlock | None = None
+    index_block: _utils._NumberedBlock | None = None
 
     for number, block_lines in _iter_split_blocks(lines):
         if index_block is not None:
@@ -283,14 +283,14 @@ def _iter_cue_blocks(
 
 def _iter_split_blocks(
         lines: Sequence[str]
-        ) -> Generator[utils._NumberedBlock, None, None]:
+        ) -> Generator[_utils._NumberedBlock, None, None]:
     """
     Iterate blocks of text, splitting a block where a cue index follows.
 
     :param lines: lines of text
     :returns: the line number where each block starts, from 1, and its lines
     """
-    for number, block_lines in utils._iter_numbered_blocks(
+    for number, block_lines in _utils._iter_numbered_blocks(
             lines, whitespace=_ASCII_WHITESPACE):
         start = 0
         for i in range(1, len(block_lines) - 1):
@@ -871,7 +871,7 @@ def write(
             continue
         text = (plain_text if colours is None
                 else _format_cue_text(caption.raw_text, colours))
-        lines = [line for line in utils._split_lines(text)
+        lines = [line for line in _utils._split_lines(text)
                  if line.strip(_ASCII_WHITESPACE)]
         # a text with a position tag, as written by earlier versions, keeps
         # it

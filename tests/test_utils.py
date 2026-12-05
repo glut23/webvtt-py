@@ -6,7 +6,7 @@ import unittest
 import tempfile
 from unittest import mock
 
-from webvtt.utils import (
+from webvtt._utils import (
     FileWrapper,
     CODEC_BOMS,
     iter_blocks_of_lines,

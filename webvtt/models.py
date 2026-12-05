@@ -15,7 +15,7 @@ from collections.abc import Callable, Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from .errors import MalformedCaptionError, MalformedRegionError
-from .utils import _split_lines
+from ._utils import _split_lines
 
 # a context of our own, so rounding does not depend on the decimal context
 # of the caller

@@ -5,7 +5,7 @@ import typing
 import re
 from collections.abc import Iterable, Sequence
 
-from . import utils
+from . import _utils
 from .models import (
     Caption, ParseIssue, Timestamp, _ASCII_WHITESPACE,
     _caption_from_timings, _skipped_block
@@ -106,7 +106,7 @@ def _is_valid_content(lines: Sequence[str]) -> bool:
     :param lines: lines of text
     :returns: true for a valid SBV content
     """
-    first_block = next(utils._iter_numbered_blocks(
+    first_block = next(_utils._iter_numbered_blocks(
         lines, whitespace=_ASCII_WHITESPACE), None)
     return bool(
         first_block and
@@ -130,7 +130,7 @@ def _parse_captions(
     """
     captions = []
 
-    for number, block_lines in utils._iter_numbered_blocks(
+    for number, block_lines in _utils._iter_numbered_blocks(
             lines, whitespace=_ASCII_WHITESPACE):
         caption = _parse_cue(block_lines)
         if caption is None:
@@ -195,7 +195,7 @@ def write(f: typing.IO[str], captions: Iterable[Caption]) -> None:
         output.extend([
             f'{_timestamp(caption.start_time)},'
             f'{_timestamp(caption.end_time)}',
-            *(line for line in utils._split_lines(text)
+            *(line for line in _utils._split_lines(text)
               if line.strip(_ASCII_WHITESPACE)),
             ''
             ])

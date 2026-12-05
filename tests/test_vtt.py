@@ -3,7 +3,7 @@ import textwrap
 import io
 
 import webvtt
-from webvtt import vtt
+from webvtt import _vtt as vtt
 from webvtt.errors import (
     MalformedFileError, MalformedCaptionError, MalformedRegionError
     )

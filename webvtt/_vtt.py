@@ -9,7 +9,7 @@ from .errors import (
     MalformedFileError, MalformedCaptionError, MalformedRegionError
     )
 from .models import Caption, CueSettings, ParseIssue, Region, Style
-from .utils import _NumberedBlock, _split_lines
+from ._utils import _NumberedBlock, _split_lines
 
 _TIMESTAMP = r'(?:[0-9]+:)?[0-9]{1,2}:[0-9]{1,2}\.[0-9]{1,3}'
 _STRICT_TIMESTAMP = r'(?:[0-9]{2,}:)?[0-9]{2}:[0-9]{2}\.[0-9]{3}'
