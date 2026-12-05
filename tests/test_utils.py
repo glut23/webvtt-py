@@ -1,3 +1,4 @@
+import errno
 import os
 import pathlib
 import stat
@@ -75,6 +76,48 @@ class TestUtils(unittest.TestCase):
                     _write_text_file(path, 'new captions')
             self.assertEqual(path.read_bytes(), b'previous captions')
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_errors_name_the_saved_file(self):
+        def full_disk(destination, data):
+            raise OSError(errno.ENOSPC, 'No space left on device',
+                          destination)
+
+        def denied(source, destination):
+            raise PermissionError(errno.EACCES, 'Permission denied', source,
+                                  None, destination)
+
+        for name, patch, error in (
+                ('write', mock.patch.object(pathlib.Path, 'write_bytes',
+                                            full_disk), OSError),
+                ('replace', mock.patch('os.replace', side_effect=denied),
+                 PermissionError)):
+            with self.subTest(name=name):
+                with tempfile.TemporaryDirectory() as folder:
+                    path = pathlib.Path(folder) / 'captions.vtt'
+                    path.write_bytes(b'old')
+                    with patch, self.assertRaises(error) as cm:
+                        _write_text_file(path, 'new', 'utf-8')
+                    # the saved file, not the staged one that is removed
+                    self.assertEqual(cm.exception.filename,
+                                     os.path.realpath(path))
+                    self.assertEqual(path.read_bytes(), b'old')
+                    self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_staging_folder_is_named_for_webvtt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / 'captions.vtt'
+            replace = os.replace
+            staged = []
+
+            def record(source, destination):
+                staged.append(pathlib.Path(source).parent.name)
+                replace(source, destination)
+
+            with mock.patch('os.replace', side_effect=record):
+                _write_text_file(path, 'new', 'utf-8')
+            self.assertEqual(len(staged), 1)
+            self.assertTrue(staged[0].startswith('.webvtt-'))
+            self.assertEqual(path.read_bytes(), b'new')
 
     def test_write_through_symbolic_link(self):
         with tempfile.TemporaryDirectory() as folder:

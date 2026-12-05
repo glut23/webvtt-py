@@ -624,7 +624,9 @@ control lists or extended attributes, which the new file does not have.
 Files with multiple hard links are updated in place so every name sees the
 new captions. Saving also writes in place when the directory permissions
 prevent creating a temporary folder. An interrupted in-place write can
-leave a partial file. Power loss can cause data loss in either case.
+leave a partial file. Power loss can cause data loss in either case. A
+process stopped while saving can leave a folder named ``.webvtt-`` and
+random characters next to the file, which can be removed.
 
 
 Retrieving captions as a string

@@ -183,7 +183,10 @@ def _staging_file(
         ) -> pathlib.Path | None:
     """Use a private directory so a staged file gets normal permissions."""
     try:
-        folder = cleanup.enter_context(tempfile.TemporaryDirectory(dir=parent))
+        # named so that a folder left by a killed process can be told apart
+        folder = cleanup.enter_context(
+            tempfile.TemporaryDirectory(prefix='.webvtt-', dir=parent)
+            )
     except PermissionError:
         # An existing file can still be writable in this directory.
         return None
@@ -192,21 +195,38 @@ def _staging_file(
 
 def _replace_file(target: pathlib.Path, staging: pathlib.Path,
                   data: bytes, original: os.stat_result | None) -> None:
-    """Replace a file after the write and close succeed."""
-    staging.write_bytes(data)
-    if original is not None:
-        # Replacing a file only checks access to the directory.
-        os.close(os.open(target, os.O_WRONLY))
-        chown = getattr(os, 'chown', None)
-        if chown is not None:
-            try:
-                chown(staging, original.st_uid, original.st_gid)
-            except PermissionError:
-                # A team member may keep the group but not the owner.
-                with suppress(PermissionError):
-                    chown(staging, -1, original.st_gid)
-        staging.chmod(stat.S_IMODE(original.st_mode))
-    os.replace(staging, target)
+    """
+    Replace a file after the write and close succeed.
+
+    An error about the staged file names the target instead, as the staged
+    file is removed and is not what the caller saved.
+    """
+    try:
+        staging.write_bytes(data)
+        if original is not None:
+            # Replacing a file only checks access to the directory.
+            os.close(os.open(target, os.O_WRONLY))
+            _copy_owner(staging, original)
+            staging.chmod(stat.S_IMODE(original.st_mode))
+        os.replace(staging, target)
+    except OSError as error:
+        if (error.filename is None or
+                os.fspath(error.filename) != os.fspath(staging)):
+            raise
+        raise type(error)(error.errno, error.strerror, str(target)) from error
+
+
+def _copy_owner(staging: pathlib.Path, original: os.stat_result) -> None:
+    """Give the staged file the owner and group of the file, if permitted."""
+    chown = getattr(os, 'chown', None)
+    if chown is None:
+        return
+    try:
+        chown(staging, original.st_uid, original.st_gid)
+    except PermissionError:
+        # A team member may keep the group but not the owner.
+        with suppress(PermissionError):
+            chown(staging, -1, original.st_gid)
 
 
 def _write_files(files: Iterable[tuple[_Path, bytes]]) -> None:
