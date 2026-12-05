@@ -231,6 +231,9 @@ instead, see :doc:`package`:
 Patching or assigning a name through an old module, as with
 ``unittest.mock.patch('webvtt.srt.parse')``, no longer changes what the
 library uses, which is in ``webvtt._srt`` and the other internal modules.
+The classes of these modules have the new module names in ``__module__``,
+as ``webvtt._srt``, and a star import from an old module brings in only the
+names it defined, not those it imported, such as ``Caption``.
 The byte order marks of ``webvtt.utils.CODEC_BOMS`` are in the ``codecs``
 module of the standard library, as ``codecs.BOM_UTF8``. 1.0 also makes
 private, without a warning first, the class attributes ``Timestamp.PATTERN``,
