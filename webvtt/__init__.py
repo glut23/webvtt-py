@@ -5,12 +5,13 @@ __version__ = '0.8.0'
 from .webvtt import WebVTT
 from . import segmenter
 from .models import (  # noqa
-    Caption, CueSettings, ParseIssue, Region, Style, ValidationIssue, escape
+    Caption, CueSettings, ParseIssue, Region, Style, Timestamp,
+    ValidationIssue, escape
     )
 
 __all__ = [
     'WebVTT', 'Caption', 'CueSettings', 'ParseIssue', 'Region', 'Style',
-    'ValidationIssue', 'escape'
+    'Timestamp', 'ValidationIssue', 'escape'
     ]
 
 read = WebVTT.read
