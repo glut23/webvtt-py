@@ -2,6 +2,7 @@
 
 import re
 import typing
+import warnings
 from collections.abc import Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -36,9 +37,18 @@ class ParserOutput:
         """
         Return a `ParserOutput` instance from the provided data.
 
+        Deprecated, as the parser creates the output directly, and removed
+        in 1.0.
+
         :param data: data from the parser
         :returns: an instance of `ParserOutput`
         """
+        warnings.warn(
+            'ParserOutput.from_data is deprecated and is removed in 1.0: '
+            'read captions with webvtt.read() or webvtt.from_string()',
+            DeprecationWarning,
+            stacklevel=2
+            )
         items = data.get('items', [])
         return cls(
             captions=[it for it in items if isinstance(it, Caption)],
@@ -552,12 +562,13 @@ def _parser_output(
     if items:
         header_comments, items[0].comments = items[0].comments, header_comments
 
-    return ParserOutput.from_data(
-        {'items': items,
-         'header_comments': header_comments,
-         'footer_comments': [comment.text for comment in comments],
-         'issues': issues
-         }
+    return ParserOutput(
+        captions=[item for item in items if isinstance(item, Caption)],
+        styles=[item for item in items if isinstance(item, Style)],
+        regions=[item for item in items if isinstance(item, Region)],
+        header_comments=header_comments,
+        footer_comments=[comment.text for comment in comments],
+        issues=issues
         )
 
 

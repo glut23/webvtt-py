@@ -24,9 +24,12 @@ the module importing it.
 :meth:`~webvtt.webvtt.WebVTT.read_buffer` is deprecated in favor of
 ``from_buffer``.
 
-The modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and
-``webvtt.utils`` read and write each format, and are internal: what they
-contain can change in any release, so they are not documented here.
+The modules ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and
+``webvtt._utils`` read and write each format, and are internal: what they
+contain can change in any release, so they are not documented here. Their
+names before 0.9.0, ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and
+``webvtt.utils``, work until 1.0, which removes them, with a
+``DeprecationWarning``.
 :mod:`webvtt.cli` is the command line, see :doc:`cli`.
 
 webvtt.webvtt

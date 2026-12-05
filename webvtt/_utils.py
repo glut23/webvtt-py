@@ -7,6 +7,9 @@ import codecs
 import pathlib
 import stat
 import tempfile
+import types
+import typing
+import warnings
 from collections.abc import Generator, Iterable
 from contextlib import ExitStack, suppress
 
@@ -288,3 +291,41 @@ def _iter_numbered_blocks(
 
     if current_text_block:
         yield number + 1 - len(current_text_block), current_text_block
+
+
+def _deprecated_name(
+        module: str,
+        internal: types.ModuleType,
+        name: str
+        ) -> typing.Any:
+    """
+    Return a name of an internal module through the old name of the module.
+
+    ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils`` are
+    the names before 0.9.0 of the internal modules ``webvtt._vtt`` and so
+    on. Their names work through them until 1.0, which removes them, with a
+    ``DeprecationWarning``.
+
+    :param module: the old name of the module, as in ``webvtt.vtt``
+    :param internal: the internal module
+    :param name: the name looked up
+    :returns: the object of the internal module
+
+    :raises AttributeError: if the internal module has no such name, or the
+        name is a special one, as ``__wrapped__``, which tools look up
+    """
+    if name.startswith('__') and name.endswith('__'):
+        raise AttributeError(f'module {module!r} has no attribute {name!r}')
+    try:
+        value = getattr(internal, name)
+    except AttributeError:
+        raise AttributeError(
+            f'module {module!r} has no attribute {name!r}'
+            ) from None
+    warnings.warn(
+        f'{module} is deprecated and is removed in 1.0, as it is internal: '
+        f'use the public API of the webvtt package instead of {module}.{name}',
+        DeprecationWarning,
+        stacklevel=3
+        )
+    return value

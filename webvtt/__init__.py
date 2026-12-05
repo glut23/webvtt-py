@@ -12,6 +12,8 @@ from .errors import (  # noqa
     WebVTTError, MalformedFileError, MalformedCaptionError,
     MalformedRegionError, MissingFilenameError
     )
+# the names before 0.9.0 of the internal modules, deprecated until 1.0
+from . import sbv, srt, utils, vtt  # noqa
 
 # the public API, see the package reference in the documentation, with
 # __version__ too, which is left out so that a star import does not replace
