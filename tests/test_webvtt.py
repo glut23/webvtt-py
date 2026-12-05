@@ -1241,6 +1241,33 @@ class TestWebVTT(unittest.TestCase):
         self.assertIs(webvtt.escape, webvtt.models.escape)
         self.assertIn('escape', webvtt.__all__)
 
+    def test_public_api(self):
+        # the public API of the package, which grows only on purpose
+        self.assertEqual(sorted(webvtt.__all__), sorted([
+            'WebVTT', 'Caption', 'CueSettings', 'ParseIssue', 'Region',
+            'Style', 'Timestamp', 'ValidationIssue',
+            'WebVTTError', 'MalformedFileError', 'MalformedCaptionError',
+            'MalformedRegionError', 'MissingFilenameError',
+            'read', 'from_buffer', 'from_string', 'from_srt', 'from_sbv',
+            'segment', 'escape'
+            ]))
+        self.assertEqual(len(webvtt.__all__), len(set(webvtt.__all__)))
+        namespace = {}
+        exec('from webvtt import *', namespace)
+        del namespace['__builtins__']
+        self.assertEqual(sorted(namespace), sorted(webvtt.__all__))
+        # public, but not imported with a star, which would replace the
+        # version of the importing module
+        self.assertIsInstance(webvtt.__version__, str)
+
+    def test_errors_are_exported(self):
+        for name in ('WebVTTError', 'MalformedFileError',
+                     'MalformedCaptionError', 'MalformedRegionError',
+                     'MissingFilenameError'):
+            with self.subTest(name=name):
+                self.assertIs(getattr(webvtt, name),
+                              getattr(webvtt.errors, name))
+
     def test_timestamp_is_exported(self):
         self.assertIs(webvtt.Timestamp, webvtt.models.Timestamp)
         self.assertIn('Timestamp', webvtt.__all__)
