@@ -1,6 +1,7 @@
 import pathlib
 import tempfile
 import unittest
+import warnings
 
 import webvtt
 from webvtt.models import Caption, Style
@@ -35,6 +36,14 @@ class TestRoundTrip(unittest.TestCase):
         for name in INVALID_SAMPLES:
             with self.subTest(name=name):
                 self.assertTrue((PATH_TO_SAMPLES / name).is_file())
+
+    def test_samples_read_without_warnings(self):
+        # the library itself does not make the uses deprecated for 1.0
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            for path, format in _samples():
+                with self.subTest(sample=path.name):
+                    _read(path, format)
 
     def test_samples_to_vtt_and_back(self):
         for path, format in _samples():

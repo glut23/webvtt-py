@@ -186,6 +186,31 @@ also takes, and escape plain text that goes into cue text with
     caption.raw_text = f'<b>{webvtt.escape(name)}</b>'
     caption.raw_text  # '<b>Tom &amp; Jerry</b>'
 
+From 1.0, a ``Timestamp`` cannot be changed, and it is compared and hashed by
+the time it represents, so ``Timestamp(0, 60, 0, 0)`` equals
+``Timestamp(1, 0, 0, 0)``. It raises the warning when one of its fields is
+assigned, as that also moves every caption that shares it, and when it is
+created with fields that are not ``int``, negative or over their range, which
+1.0 rejects or carries over. Set the time of a caption instead, and create a
+timestamp from a total with ``Timestamp.from_milliseconds`` or
+``Timestamp.from_seconds``:
+
+.. code-block:: python
+
+    import webvtt
+
+    caption = webvtt.Caption('00:00:01.000', '00:00:02.000', 'Hello')
+
+    # before: caption.start_time.seconds = 5
+    caption.start = '00:00:05.000'
+
+    # before: webvtt.Timestamp(0, 75, 0, 0)
+    str(webvtt.Timestamp.from_milliseconds(75 * 60_000))  # '01:15:00.000'
+
+``Caption.start_time`` and ``end_time`` raise the warning too when they are
+assigned something other than a ``Timestamp`` or what ``start`` and ``end``
+take, which 1.0 rejects.
+
 
 Upgrading to 0.8.0
 ------------------

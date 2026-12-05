@@ -22,6 +22,7 @@ Changes that may need updates to the code using the library:
 
 Changes:
 
+* Added ``Timestamp.from_milliseconds``, and ``Timestamp`` to the ``webvtt`` package. Assigning the fields of a ``Timestamp``, creating one with fields that are not ``int``, negative or over their range, and assigning to ``Caption.start_time`` or ``end_time`` anything other than a ``Timestamp`` or what ``start`` and ``end`` take raise a ``DeprecationWarning``, as from 1.0 a ``Timestamp`` cannot be changed, carries its fields over their range and is compared and hashed by its time. ``start_time`` and ``end_time`` are properties that take a timestamp string, a number of seconds or a ``timedelta`` as a new ``Timestamp``, and keep the time as ``_start_time`` and ``_end_time``, so ``vars()`` of a caption has those names, and captions pickled by 0.9.0 cannot be read by earlier versions (#187)
 * Added a setter for ``Caption.raw_text``, which takes cue text, and ``webvtt.escape()``, which escapes ``&``, ``<`` and ``>`` in plain text for cue text. Setting ``Caption.text`` to a value with ``&``, ``<`` or ``>`` raises a ``DeprecationWarning``, as from 1.0 it takes plain text and escapes them: set cue tags with ``raw_text`` (#189)
 * Encode all HLS segments before writing any, so an encoding error in a later segment does not create or overwrite earlier segment files (#240)
 * WebVTT output with footer comments ends with a line break, as WebVTT ends a comment block with one, as it already did without them, thanks to `@kevincommits <https://github.com/kevincommits>`_ (#256)

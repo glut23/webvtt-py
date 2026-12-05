@@ -557,15 +557,27 @@ Timestamps
 
 .. code-block:: python
 
-    from webvtt.models import Timestamp
+    from webvtt import Timestamp
 
     # create a timestamp from a number of seconds, rounded to the
     # nearest millisecond with halves rounded away from zero
     str(Timestamp.from_seconds(5051.67))  # '01:24:11.670'
 
+    # or from a number of milliseconds
+    str(Timestamp.from_milliseconds(5051670))  # '01:24:11.670'
+
     # in_seconds leaves the milliseconds out
     Timestamp.from_string('01:24:11.670').in_seconds()       # 5051
     Timestamp.from_string('01:24:11.670').in_milliseconds()  # 5051670
+
+From 1.0, a ``Timestamp`` cannot be changed, its fields over their range carry
+over, as 75 minutes are 1 hour and 15 minutes, and timestamps are compared and
+hashed by the time they represent. Until then, assigning its ``hours``,
+``minutes``, ``seconds`` or ``milliseconds``, and creating one with fields that
+are not ``int``, negative or over their range, raise a ``DeprecationWarning``.
+To change the time of a caption, set its ``start`` or ``end``, or its
+``start_time`` or ``end_time``, which take a ``Timestamp`` or what ``start`` and
+``end`` take.
 
 A caption gives its times in milliseconds and its duration in seconds,
 and ``total_length`` gives the time from the earliest start to the latest

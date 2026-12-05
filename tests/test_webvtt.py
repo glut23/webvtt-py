@@ -19,6 +19,8 @@ from webvtt.errors import (
     MalformedFileError, MalformedCaptionError, MissingFilenameError
     )
 
+from .helpers import deprecated
+
 PATH_TO_SAMPLES = pathlib.Path(__file__).resolve().parent / 'samples'
 
 
@@ -1239,6 +1241,10 @@ class TestWebVTT(unittest.TestCase):
         self.assertIs(webvtt.escape, webvtt.models.escape)
         self.assertIn('escape', webvtt.__all__)
 
+    def test_timestamp_is_exported(self):
+        self.assertIs(webvtt.Timestamp, webvtt.models.Timestamp)
+        self.assertIn('Timestamp', webvtt.__all__)
+
     def test_save_to_file_attribute(self):
         with tempfile.TemporaryDirectory() as td:
             vtt = webvtt.WebVTT(
@@ -2253,6 +2259,9 @@ class TestWebVTT(unittest.TestCase):
                          [('00:00:00.009', '00:00:00.012')])
 
     def test_sync_invalid_points(self):
+        with deprecated():
+            before_zero = Timestamp(0, 0, -4, 0)
+            not_int = Timestamp(0, 0, 4.5, 0)
         for points, error in (
                 ((), ValueError),
                 (((1, 2),), ValueError),
@@ -2261,8 +2270,8 @@ class TestWebVTT(unittest.TestCase):
                 (((1, 5), (2, 5)), ValueError),
                 (((1, 2), (3, -4)), ValueError),
                 (((1, 2), (3, float('nan'))), ValueError),
-                (((1, 2), (3, Timestamp(0, 0, -4, 0))), ValueError),
-                (((1, 2), (3, Timestamp(0, 0, 4.5, 0))), TypeError),
+                (((1, 2), (3, before_zero)), ValueError),
+                (((1, 2), (3, not_int)), TypeError),
                 (((1, 2), (3,)), TypeError),
                 (((1, 2), '34'), TypeError),
                 (((1, 2), (3, None)), TypeError),
@@ -3700,7 +3709,8 @@ class TestParseSBV(unittest.TestCase):
         copies[1].lines.append('changed')
         copies[1].comments.append('changed')
         copies[1].settings.line = '0'
-        copies[1].start_time.seconds = 1
+        with deprecated():
+            copies[1].start_time.seconds = 1
         self.assertEqual(vtt.captions[1].text, 'b')
         self.assertEqual(vtt.captions[1].comments, [])
         self.assertFalse(vtt.captions[1].settings)
@@ -3714,8 +3724,9 @@ class TestParseSBV(unittest.TestCase):
         x, y = vtt.iter_slice('00:00:02.000', '00:00:02.500',
                               overlapping=True, clip=True
                               )
-        x.start_time.seconds = 0
-        x.end_time.seconds = 0
+        with deprecated():
+            x.start_time.seconds = 0
+            x.end_time.seconds = 0
         self.assertEqual((y.start, y.end), ('00:00:02.000', '00:00:02.500'))
 
     def test_iter_slice_clip_needs_overlapping(self):
@@ -3778,8 +3789,10 @@ class TestParseSBV(unittest.TestCase):
 
     def test_iter_slice_invalid_times_of_other_types(self):
         vtt = self._iter_slice_captions()
+        with deprecated():
+            before_zero = Timestamp(0, 0, -1, 0)
         for value in (-1, float('nan'), True, datetime.timedelta(seconds=-1),
-                      Timestamp(0, 0, -1, 0), b'00:00:02.000'):
+                      before_zero, b'00:00:02.000'):
             for kwargs in ({'start': value}, {'end': value}):
                 with self.subTest(kwargs=kwargs):
                     with self.assertRaises(MalformedCaptionError):

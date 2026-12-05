@@ -9,6 +9,8 @@ from webvtt.errors import (
     )
 from webvtt.models import Caption, Region, Style
 
+from .helpers import deprecated
+
 
 class TestWebVTTCueBlock(unittest.TestCase):
 
@@ -1983,7 +1985,8 @@ class TestParsingKeepsNewObjects(unittest.TestCase):
             with self.subTest(format=format):
                 first, second = webvtt.from_string(content, format=format)
                 first.settings.line = '5'
-                first.start_time.seconds = 9
+                with deprecated():
+                    first.start_time.seconds = 9
 
                 self.assertEqual(second.start, '00:00:01.000')
                 self.assertNotEqual(second.settings.line, '5')
