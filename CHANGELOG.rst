@@ -1,23 +1,20 @@
 History
 =======
 
-Unreleased
-----------
+0.9.0 (06-12-2026)
+------------------
+
+See the upgrade notes at https://webvtt-py.readthedocs.io/en/latest/upgrading.html
+for what to change in code using the library.
 
 Changes that may need updates to the code using the library:
 
 * Saving a subtitle file, HLS segment or playlist normally replaces the file once writing finishes. On POSIX, reopen the path to read the new contents. On Windows, close handles that prevent replacement before saving. Saving writes in place when the file has multiple hard links or directory permissions prevent creating a temporary folder. Replacement protects against an interrupted process. Data can still be lost on power failure, thanks to `@xmsnmo444 <https://github.com/xmsnmo444>`_ (#246, #252)
-* Voice names have leading and trailing ASCII whitespace stripped and runs of ASCII whitespace collapsed to a single space, only ASCII whitespace ends the name of a cue tag, so a no-break space after ``<v`` does not start a voice name, and voice spans can have classes with any character, as in ``<v.lo-ud Bob>``. Cue tags are read across line breaks in ``text``, ``voice``, ``voices`` and when reading and writing SRT, joining the lines that a tag spans in ``text`` and in SRT and SBV output, also with ``keep_formatting``, and a ``<`` on one line with a ``>`` on a later one is read as a tag, leaving out the text between them (#221, #223, #241)
-* ``validate()`` and ``webvtt validate`` report a caption with the cue identifier of an earlier caption as an ``identifier`` error, and a caption in a region whose identifier more than one region defines as a ``region`` error, as WebVTT requires both identifiers to be unique, so files that had no errors can have them now. Writing such files is unchanged (#257)
-
+* Voice names have leading and trailing ASCII whitespace stripped and runs of ASCII whitespace collapsed to a single space, only ASCII whitespace ends the name of a cue tag, so a no-break space after ``<v`` does not start a voice name, and voice spans can have classes with any character, as in ``<v.lo-ud Bob>``. Cue tags are read across line breaks in ``text``, ``voice``, ``voices`` and when reading and writing SRT, joining the lines that a tag spans in ``text`` and in SRT and SBV output, also with ``keep_formatting``, and a ``<`` on one line with a ``>`` on a later one is read as a tag, leaving out the text between them, thanks to `@X6M-Work <https://github.com/X6M-Work>`_ (#221, #223, #241)
+* ``validate()`` and ``webvtt validate`` report a caption with the cue identifier of an earlier caption as an ``identifier`` error, and a caption in a region whose identifier more than one region defines as a ``region`` error, as WebVTT requires both identifiers to be unique, so files that had no errors can have them now. Writing such files is unchanged, thanks to Andorra, an AI agent at iLands (#257, #258)
 * ``Caption.text``, ``voice`` and ``voices`` resolve character references once; ``raw_text``, ``lines`` and WebVTT output keep the original cue text. Voice names normalize ASCII whitespace after resolving references, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #219)
-
-* ``Caption.text``, ``voice`` and ``voices`` resolve character references once; ``raw_text``, ``lines`` and WebVTT output keep the original cue text. Voice names normalize ASCII whitespace after resolving references, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #219)
-
 * SRT and SBV input treats character references as literal text and escapes non-markup ampersands and angle brackets into WebVTT cue syntax. Only supported SRT tags are read as markup, so comparisons before a formatting tag and unknown tags keep their text. Numeric text lines followed by ordinary arrow expressions are kept instead of being misread as cue timings. SRT output with ``keep_formatting`` resolves each text token once, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
-
 * SRT and SBV treat only ASCII whitespace as blank lines, preserving nonbreaking-space cues and lines. ``validate()`` uses the same ASCII whitespace rule for empty text, thanks to `@mirad-tech <https://github.com/mirad-tech>`_ (#189, #249)
-
 * Reading WebVTT replaces each U+0000 NULL with U+FFFD REPLACEMENT CHARACTER, as the WebVTT parser algorithm does, instead of keeping it in cue identifiers, text, settings, comments and the header, thanks to `@anandprivate06 <https://github.com/anandprivate06>`_ (#254, #255)
 * The internal modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils`` are renamed ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and ``webvtt._utils``. Their old names, as in ``webvtt.srt.parse`` or ``from webvtt.utils import CODEC_BOMS``, and ``ParserOutput.from_data`` work until 1.0 with a ``DeprecationWarning``, but patching them no longer changes what the library uses, the classes of these modules have the new module names in ``__module__``, and a star import from an old module brings in only the names it defined. 1.0 also makes private, without a warning first, the class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and ``Region.VALIDATORS`` and the constant ``webvtt.webvtt.DEFAULT_ENCODING``, and removes ``Caption.VOICE_SPAN_PATTERN``, which is not used (#191)
 
@@ -26,7 +23,7 @@ Changes:
 * The error classes can be imported from the ``webvtt`` package, and ``webvtt.__all__`` lists the whole public API, with them and ``read``, ``from_buffer``, ``from_string``, ``from_srt``, ``from_sbv`` and ``segment``, so ``from webvtt import *`` imports these names too. The package reference documents only the public API: ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils`` are internal modules (#191)
 * Added ``Timestamp.from_milliseconds``, and ``Timestamp`` to the ``webvtt`` package. Assigning the fields of a ``Timestamp``, creating one with fields that are not ``int``, negative or over their range, and assigning to ``Caption.start_time`` or ``end_time`` anything other than a ``Timestamp`` or what ``start`` and ``end`` take raise a ``DeprecationWarning``, as from 1.0 a ``Timestamp`` cannot be changed, carries its fields over their range and is compared and hashed by its time. ``start_time`` and ``end_time`` are properties that take a timestamp string, a number of seconds or a ``timedelta`` as a new ``Timestamp``, and keep the time as ``_start_time`` and ``_end_time``, so ``vars()`` of a caption has those names, and captions pickled by 0.9.0 cannot be read by earlier versions (#187)
 * Added a setter for ``Caption.raw_text``, which takes cue text, and ``webvtt.escape()``, which escapes ``&``, ``<`` and ``>`` in plain text for cue text. Setting ``Caption.text`` to a value with ``&``, ``<`` or ``>`` raises a ``DeprecationWarning``, as from 1.0 it takes plain text and escapes them: set cue tags with ``raw_text`` (#189)
-* Encode all HLS segments before writing any, so an encoding error in a later segment does not create or overwrite earlier segment files (#240)
+* Encode all HLS segments before writing any, so an encoding error in a later segment does not create or overwrite earlier segment files, thanks to `@MurphyforCrystal <https://github.com/MurphyforCrystal>`_ (#240)
 * WebVTT output with footer comments ends with a line break, as WebVTT ends a comment block with one, as it already did without them, thanks to `@kevincommits <https://github.com/kevincommits>`_ (#256)
 
 0.8.0 (08-11-2026)
