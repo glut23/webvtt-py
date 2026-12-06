@@ -159,6 +159,48 @@ cue identifiers that are not needed:
     vtt.validate()  # []
 
 
+NULL characters in WebVTT files
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Reading WebVTT replaces each U+0000 NULL with U+FFFD REPLACEMENT CHARACTER,
+as the WebVTT parser algorithm does, in the cue identifiers, text and
+settings, the comments and the header. Code that looked for ``'\x00'`` in
+captions read from WebVTT looks for ``'�'`` instead:
+
+.. code-block:: python
+
+    import webvtt
+
+    vtt = webvtt.from_string(
+        'WEBVTT\n\nid\x00\n00:00:00.000 --> 00:00:01.000\ntext\x00\n'
+        )
+    # before: 'id\x00' and 'text\x00'
+    vtt[0].identifier  # 'id�'
+    vtt[0].text        # 'text�'
+
+SRT and SBV are read as before.
+
+
+Saving files
+~~~~~~~~~~~~
+
+Saving a file with ``save``, ``save_as_srt``, ``save_as_sbv``, ``segment``
+or the command line writes the new contents to a temporary file next to it,
+and then replaces the file, so a save that fails keeps the previous contents.
+Code that keeps the file open while saving to it sees a difference:
+
+* on POSIX, an open handle keeps reading the old file: open the path again
+  to read the saved captions
+* on Windows, saving fails while another handle that prevents replacing the
+  file is open: close it before saving
+
+The file keeps its permission bits and, where permitted, its owner and group,
+but not access control lists or extended attributes. A file with several hard
+links, or in a folder where a temporary file cannot be created, is written in
+place, as before, so all its names see the new captions. See
+:doc:`usage` for the details.
+
+
 Preparing for 1.0
 ~~~~~~~~~~~~~~~~~
 
@@ -219,14 +261,18 @@ instead, see :doc:`package`:
 
 .. code-block:: python
 
+    import io
     import webvtt
 
-    # before: webvtt.srt.parse(lines), webvtt.vtt.parse(lines).captions
+    content = '1\n00:00:01,000 --> 00:00:02,000\nHello\n'
+
+    # before: webvtt.srt.parse(content.splitlines()), webvtt.vtt.parse(...)
     vtt = webvtt.from_string(content, format='srt')
 
-    # before: webvtt.srt.write(f, captions), webvtt.vtt.to_str(...)
+    # before: webvtt.srt.write(f, vtt.captions), webvtt.vtt.to_str(...)
+    f = io.StringIO()
     vtt.write(f, format='srt')
-    text = vtt.to_string('vtt')
+    vtt.to_string('vtt')  # 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n'
 
 Patching or assigning a name through an old module, as with
 ``unittest.mock.patch('webvtt.srt.parse')``, no longer changes what the
