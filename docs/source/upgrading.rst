@@ -1,6 +1,31 @@
 Upgrading
 =========
 
+Upgrading after 0.9.0
+---------------------
+
+``WebVTT.read_buffer`` and its alias ``webvtt.read_buffer``, deprecated in
+0.5.0, are removed. Use ``from_buffer`` instead:
+
+.. code-block:: python
+
+    import io
+    import webvtt
+
+    # before: webvtt.read_buffer(io.StringIO(content))
+    vtt = webvtt.from_buffer(io.StringIO(content))
+
+The ``file`` argument of ``WebVTT``, deprecated in 0.6.0, is removed, so
+``WebVTT(file='captions.vtt')`` raises ``TypeError``. Set the ``file``
+attribute instead:
+
+.. code-block:: python
+
+    # before: vtt = webvtt.WebVTT(file='captions.vtt')
+    vtt = webvtt.WebVTT()
+    vtt.file = 'captions.vtt'
+
+
 Upgrading to 0.9.0
 ------------------
 
