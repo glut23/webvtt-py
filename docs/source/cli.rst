@@ -133,10 +133,12 @@ These options are available for every command.
     for ``sbv`` and any other for ``vtt``, or ``vtt`` for standard input.
 
 ``--encoding ENCODING``
-    Encoding of an input without a Byte Order Mark, such as ``cp1252``. The
-    Byte Order Mark is used when there is one. Writing SRT to a file keeps
-    this encoding, while WebVTT and SBV are written in UTF-8. Default:
-    ``utf-8``.
+    Encoding of an input without a Byte Order Mark, such as ``cp1252``.
+    Default: ``utf-8``. An input Byte Order Mark takes precedence and is
+    kept when writing a caption file with ``shift``, ``sync`` or
+    ``convert``. Without a Byte Order Mark, caption files are written in
+    UTF-8, except that writing SRT from SRT keeps the input encoding.
+    Standard output and HLS segments use UTF-8 without a Byte Order Mark.
 
 Segment options
 ~~~~~~~~~~~~~~~
@@ -178,9 +180,8 @@ Shift options
     Negative values move the captions earlier, as in ``-1.5``. Required.
 
 ``-o OUTPUT``, ``--output OUTPUT``
-    File where the shifted captions are written, keeping the encoding and
-    Byte Order Mark of the input file. It can be the input file itself to
-    shift it in place. The captions are written in the format of its
+    File where the shifted captions are written. It can be the input file
+    itself to shift it in place. The captions are written in the format of its
     extension when it is ``.vtt``, ``.webvtt``, ``.srt`` or ``.sbv``, and
     else in the format of the input, whose extension is added if it has no
     extension. If it is a directory, the file is written there with the
