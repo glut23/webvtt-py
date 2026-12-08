@@ -1131,28 +1131,20 @@ class TestCaption(unittest.TestCase):
                 self.assertIn(repr(value), str(cm.exception))
                 self.assertListEqual(caption.lines, ['Caption line #1'])
 
-    def test_set_text_with_cue_text_warns(self):
-        for value in ('a < b', 'a > b', 'Tom & Jerry', '<b>bold</b>',
-                      ['plain', '<i>tag</i>']):
-            with self.subTest(value=value):
-                caption = Caption()
-                with warnings.catch_warnings(record=True) as warns:
-                    warnings.simplefilter('always')
-                    caption.text = value
+    def test_set_text_escapes_each_line(self):
+        caption = Caption()
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            caption.text = ['Tom & Jerry', '<i>two</i>', '&amp;']
+        self.assertEqual(caption.lines,
+                         ['Tom &amp; Jerry', '&lt;i&gt;two&lt;/i&gt;', '&amp;amp;'])
+        self.assertEqual(caption.text, 'Tom & Jerry\n<i>two</i>\n&amp;')
 
-                self.assertEqual(len(warns), 1)
-                self.assertIs(warns[0].category, DeprecationWarning)
-                self.assertIn('from 1.0 the value is taken as plain text',
-                              str(warns[0].message))
-                self.assertIn('raw_text', str(warns[0].message))
-                # the warning points to the code setting the text
-                self.assertEqual(os.path.basename(warns[0].filename),
-                                 os.path.basename(__file__))
-                # until 1.0, the value is still cue text
-                self.assertListEqual(
-                    caption.lines,
-                    [value] if isinstance(value, str) else value
-                    )
+    def test_assign_displayed_text_to_itself(self):
+        caption = Caption(text='1 &lt; 2 &amp; &lt;b&gt;')
+        caption.text = caption.text
+        self.assertEqual(caption.text, '1 < 2 & <b>')
+        self.assertEqual(caption.raw_text, '1 &lt; 2 &amp; &lt;b&gt;')
 
     def test_set_plain_text_does_not_warn(self):
         caption = Caption()

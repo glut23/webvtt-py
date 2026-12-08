@@ -1,6 +1,13 @@
 History
 =======
 
+Unreleased
+----------
+
+Changes that may need updates to the code using the library:
+
+* Assigning to ``Caption.text`` now displays cue tags and character references literally. The setter no longer issues the 0.9 ``DeprecationWarning`` for ``&``, ``<`` or ``>``. Use ``Caption.raw_text`` to set cue markup (#242).
+
 0.9.0 (06-12-2026)
 ------------------
 
