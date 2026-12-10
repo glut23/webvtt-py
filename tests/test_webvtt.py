@@ -1593,11 +1593,14 @@ class TestWebVTT(unittest.TestCase):
 
     def test_copy_and_pickle_preserve_caption_times(self):
         vtt = webvtt.WebVTT(captions=[Caption(1, 2, 'Hello')])
-        for duplicate in (copy.copy(vtt), copy.deepcopy(vtt),
-                          pickle.loads(pickle.dumps(vtt))):
+        for duplicate in (copy.copy(vtt), copy.deepcopy(vtt)):
             self.assertEqual(duplicate, vtt)
-            self.assertEqual(duplicate.captions[0].start_time,
-                             Timestamp.from_milliseconds(1000))
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            with self.subTest(protocol=protocol):
+                duplicate = pickle.loads(pickle.dumps(vtt, protocol))
+                self.assertEqual(duplicate, vtt)
+                self.assertEqual(duplicate.captions[0].start_time,
+                                 Timestamp.from_milliseconds(1000))
 
     def test_deepcopy(self):
         vtt = webvtt.from_string(self.EQUALITY_CONTENT)

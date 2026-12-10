@@ -15,6 +15,16 @@ from webvtt.models import (
 from webvtt.errors import MalformedCaptionError, MalformedRegionError
 
 
+class LabeledTimestamp(Timestamp):
+    """A subclass with an extra constructor argument and a slot."""
+
+    __slots__ = ('label', '__dict__')
+
+    def __init__(self, seconds, label):
+        super().__init__(seconds=seconds)
+        self.label = label
+
+
 class TestTimestamp(unittest.TestCase):
 
     def test_instantiation(self):
@@ -348,6 +358,27 @@ class TestTimestamp(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(AttributeError):
                 setattr(timestamp, name, 5)
         self.assertEqual(timestamp.to_tuple(), (1, 2, 3, 4))
+
+    def test_reinitializing_preserves_shared_time_and_hash(self):
+        timestamp = Timestamp(milliseconds=1)
+        caption = Caption(timestamp, timestamp, 'cue')
+        times = {timestamp: 'cue'}
+        with self.assertRaises(AttributeError):
+            timestamp.__init__(milliseconds=2)
+        self.assertEqual(times[Timestamp(milliseconds=1)], 'cue')
+        self.assertEqual((caption.start, caption.end),
+                         ('00:00:00.001', '00:00:00.001'))
+
+    def test_pickle_protocols_keep_time_and_subclass_state(self):
+        timestamp = LabeledTimestamp(1, 'intro')
+        timestamp.language = 'es'
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            with self.subTest(protocol=protocol):
+                restored = pickle.loads(pickle.dumps(timestamp, protocol))
+                self.assertIs(type(restored), LabeledTimestamp)
+                self.assertEqual(restored, Timestamp(seconds=1))
+                self.assertEqual((restored.label, restored.language),
+                                 ('intro', 'es'))
 
     def test_subclass_created_with_its_init(self):
         class Cue(Timestamp):

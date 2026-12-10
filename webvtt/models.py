@@ -8,6 +8,7 @@ import fractions
 import functools
 import html
 import math
+import operator
 import re
 import typing
 import warnings
@@ -54,6 +55,8 @@ class Timestamp:
         :raises MalformedCaptionError: if the total is before zero or
             after the largest timestamp
         """
+        if hasattr(self, '_Timestamp__total'):
+            raise AttributeError('Timestamp is immutable')
         if any(type(field) is not int
                for field in (hours, minutes, seconds, milliseconds)):
             raise TypeError('Timestamp fields must be integers')
@@ -104,6 +107,15 @@ class Timestamp:
     def __hash__(self) -> int:
         """Hash the time represented by the timestamp."""
         return hash(self.__total)
+
+    def __reduce_ex__(
+            self,
+            protocol: typing.SupportsIndex
+            ) -> str | tuple[typing.Any, ...]:
+        """Keep slots and any subclass state with every pickle protocol."""
+        # The legacy object reducer rejects slots. Its newer reconstruction
+        # tuple can also be serialized by a protocol 0 or 1 pickler.
+        return super().__reduce_ex__(max(2, operator.index(protocol)))
 
     def __eq__(self, other: object) -> bool:
         """Compare equality with other object."""
