@@ -6,6 +6,9 @@ webvtt-py
 ``webvtt-py`` is a Python library for reading, writing and converting WebVTT_ caption files. It also features caption segmentation useful when captioning `HLS videos`_.
 
 Documentation is available at https://webvtt-py.readthedocs.io.
+See the `stability policy`_ for compatibility from version 1.0 onward.
+
+.. _`stability policy`: https://webvtt-py.readthedocs.io/en/latest/stability.html
 
 .. _`WebVTT`: https://www.w3.org/TR/webvtt1/
 .. _`HLS videos`: https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis

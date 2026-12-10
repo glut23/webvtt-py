@@ -10,6 +10,7 @@ Contents:
    usage
    cli
    package
+   stability
    upgrading
    history
 
