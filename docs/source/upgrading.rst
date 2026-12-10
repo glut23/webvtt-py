@@ -35,6 +35,23 @@ attribute instead:
     vtt.file = 'captions.vtt'
 
 
+Timestamp
+~~~~~~~~~
+
+The fields of a ``Timestamp`` are read-only. To move a cue, assign a new
+value to ``caption.start`` or ``caption.end``, or call ``caption.shift(offset)``.
+Timestamps now compare and hash by the time they represent. The constructor
+carries fields over their ranges and raises ``TypeError`` for fields that
+are not ``int``. The ``repr`` uses the normalized values, for example
+``Timestamp(hours=0, minutes=1, seconds=0, milliseconds=0)`` for
+``Timestamp(seconds=60)``. See :class:`~webvtt.models.Timestamp` for the
+supported ranges.
+
+Timestamps pickled by earlier versions cannot be loaded. If you saved
+pickles containing timestamps or captions, re-create them from the subtitle
+file.
+
+
 Upgrading to 0.9.0
 ------------------
 
