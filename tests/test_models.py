@@ -369,6 +369,16 @@ class TestTimestamp(unittest.TestCase):
         self.assertEqual((caption.start, caption.end),
                          ('00:00:00.001', '00:00:00.001'))
 
+    def test_subclass_default_attribute_does_not_hide_an_empty_slot(self):
+        class Cue(Timestamp):
+            def __getattr__(self, name):
+                return None
+
+        timestamp = Cue(seconds=1)
+        with self.assertRaises(AttributeError):
+            timestamp.__init__(seconds=2)
+        self.assertEqual(timestamp.in_milliseconds(), 1000)
+
     def test_pickle_protocols_keep_time_and_subclass_state(self):
         timestamp = LabeledTimestamp(1, 'intro')
         timestamp.language = 'es'

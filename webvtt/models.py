@@ -55,7 +55,12 @@ class Timestamp:
         :raises MalformedCaptionError: if the total is before zero or
             after the largest timestamp
         """
-        if hasattr(self, '_Timestamp__total'):
+        # Inspect the slot, bypassing a subclass's missing-attribute fallback.
+        try:
+            object.__getattribute__(self, '_Timestamp__total')
+        except AttributeError:
+            pass
+        else:
             raise AttributeError('Timestamp is immutable')
         if any(type(field) is not int
                for field in (hours, minutes, seconds, milliseconds)):
