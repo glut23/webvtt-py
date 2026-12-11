@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "WEBVTT" "1" "Dec 06, 2026" "0.9.0" "webvtt-py"
+.TH "WEBVTT" "1" "Dec 08, 2026" "0.9.0" "webvtt-py"
 .SH NAME
 webvtt \- segment, shift, sync, validate and convert WebVTT, SRT and SBV captions
 .SH SYNOPSIS
@@ -158,10 +158,12 @@ Default: from the extension of \fBPATH\fP, \fB\&.srt\fP for \fBsrt\fP, \fB\&.sbv
 for \fBsbv\fP and any other for \fBvtt\fP, or \fBvtt\fP for standard input.
 .TP
 .B \fB\-\-encoding ENCODING\fP
-Encoding of an input without a Byte Order Mark, such as \fBcp1252\fP\&. The
-Byte Order Mark is used when there is one. Writing SRT to a file keeps
-this encoding, while WebVTT and SBV are written in UTF\-8. Default:
-\fButf\-8\fP\&.
+Encoding of an input without a Byte Order Mark, such as \fBcp1252\fP\&. An
+input Byte Order Mark takes precedence and is kept when writing a
+caption file with \fBshift\fP, \fBsync\fP or \fBconvert\fP\&. Without a Byte
+Order Mark, caption files are written in UTF\-8, except that writing SRT
+from SRT keeps the input encoding. Standard output and the HLS segments
+and playlist use UTF\-8 without a Byte Order Mark. Default: \fButf\-8\fP\&.
 .UNINDENT
 .SS Segment options
 .INDENT 0.0
@@ -203,9 +205,8 @@ Number of seconds to shift the captions by, such as \fB2\fP or \fB0.25\fP\&.
 Negative values move the captions earlier, as in \fB\-1.5\fP\&. Required.
 .TP
 .B \fB\-o OUTPUT\fP, \fB\-\-output OUTPUT\fP
-File where the shifted captions are written, keeping the encoding and
-Byte Order Mark of the input file. It can be the input file itself to
-shift it in place. The captions are written in the format of its
+File where the shifted captions are written. It can be the input file
+itself to shift it in place. The captions are written in the format of its
 extension when it is \fB\&.vtt\fP, \fB\&.webvtt\fP, \fB\&.srt\fP or \fB\&.sbv\fP, and
 else in the format of the input, whose extension is added if it has no
 extension. If it is a directory, the file is written there with the
