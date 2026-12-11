@@ -20,10 +20,6 @@ imported from the ``webvtt`` package, and are in ``webvtt.__all__``:
 out, so that ``from webvtt import *`` does not replace the ``__version__`` of
 the module importing it.
 
-``webvtt.read_buffer`` also works until 1.0, which removes it, as
-:meth:`~webvtt.webvtt.WebVTT.read_buffer` is deprecated in favor of
-``from_buffer``.
-
 The modules ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and
 ``webvtt._utils`` read and write each format, and are internal: what they
 contain can change in any release, so they are not documented here. Their
