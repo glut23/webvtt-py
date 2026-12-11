@@ -13,23 +13,26 @@ applies to the wording of a parse or validation issue. For example, use
 ``severity`` and ``index`` to handle a validation result.
 
 Names starting with an underscore are internal unless the reference explicitly
-documents them, as it does for ``webvtt.__version__``. The old format and
-utility modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and
-``webvtt.utils`` are internal too.
+documents them, as it does for ``webvtt.__version__``.
+
+A webvtt-py object pickled in one version may fail to load in another.
+To keep captions across releases, save them in a caption format such as WebVTT.
 
 Releases and deprecations
 -------------------------
 
 A change that breaks the public API requires a major release. Minor releases
-add features and patch releases fix bugs. Before a deprecated Python API is
-removed, it emits a ``DeprecationWarning`` naming its replacement for at least
-one minor release.
+add features and patch releases fix bugs. Before a public Python API is
+removed or changes its behaviour, it emits a ``DeprecationWarning`` for at
+least one minor release explaining how to update your code. CLI commands
+and options are removed only in a major release.
 
 A parser change that brings the reading of a file closer to the WebVTT
 specification counts as a bug fix. If a fix changes how existing input is
 read, the :doc:`history` lists it under changes that may need updates to
 code using the library.
 
-The current release supports Python 3.10 through 3.15. A minor release may
-drop a Python version after that version reaches end of life, as webvtt-py
-0.7.0 did for Python 3.7 through 3.9.
+The `package metadata on PyPI <https://pypi.org/project/webvtt-py/>`_
+lists the supported Python versions. A minor release may drop a Python
+version after it reaches end of life, as webvtt-py 0.7.0 did for Python
+3.7 through 3.9.
