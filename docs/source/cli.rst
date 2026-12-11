@@ -133,12 +133,12 @@ These options are available for every command.
     for ``sbv`` and any other for ``vtt``, or ``vtt`` for standard input.
 
 ``--encoding ENCODING``
-    Encoding of an input without a Byte Order Mark, such as ``cp1252``.
-    Default: ``utf-8``. An input Byte Order Mark takes precedence and is
-    kept when writing a caption file with ``shift``, ``sync`` or
-    ``convert``. Without a Byte Order Mark, caption files are written in
-    UTF-8, except that writing SRT from SRT keeps the input encoding.
-    Standard output and HLS segments use UTF-8 without a Byte Order Mark.
+    Encoding of an input without a Byte Order Mark, such as ``cp1252``. An
+    input Byte Order Mark takes precedence and is kept when writing a
+    caption file with ``shift``, ``sync`` or ``convert``. Without a Byte
+    Order Mark, caption files are written in UTF-8, except that writing SRT
+    from SRT keeps the input encoding. Standard output and the HLS segments
+    and playlist use UTF-8 without a Byte Order Mark. Default: ``utf-8``.
 
 Segment options
 ~~~~~~~~~~~~~~~

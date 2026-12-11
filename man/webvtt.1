@@ -158,12 +158,12 @@ Default: from the extension of \fBPATH\fP, \fB\&.srt\fP for \fBsrt\fP, \fB\&.sbv
 for \fBsbv\fP and any other for \fBvtt\fP, or \fBvtt\fP for standard input.
 .TP
 .B \fB\-\-encoding ENCODING\fP
-Encoding of an input without a Byte Order Mark, such as \fBcp1252\fP\&.
-Default: \fButf\-8\fP\&. An input Byte Order Mark takes precedence and is
-kept when writing a caption file with \fBshift\fP, \fBsync\fP or
-\fBconvert\fP\&. Without a Byte Order Mark, caption files are written in
-UTF\-8, except that writing SRT from SRT keeps the input encoding.
-Standard output and HLS segments use UTF\-8 without a Byte Order Mark.
+Encoding of an input without a Byte Order Mark, such as \fBcp1252\fP\&. An
+input Byte Order Mark takes precedence and is kept when writing a
+caption file with \fBshift\fP, \fBsync\fP or \fBconvert\fP\&. Without a Byte
+Order Mark, caption files are written in UTF\-8, except that writing SRT
+from SRT keeps the input encoding. Standard output and the HLS segments
+and playlist use UTF\-8 without a Byte Order Mark. Default: \fButf\-8\fP\&.
 .UNINDENT
 .SS Segment options
 .INDENT 0.0
