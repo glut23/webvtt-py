@@ -5,6 +5,7 @@ import fractions
 import unittest
 import unittest.mock
 import os
+import pickle
 import io
 import textwrap
 import warnings
@@ -19,7 +20,6 @@ from webvtt.errors import (
     MalformedFileError, MalformedCaptionError, MissingFilenameError
     )
 
-from .helpers import deprecated
 
 PATH_TO_SAMPLES = pathlib.Path(__file__).resolve().parent / 'samples'
 
@@ -1592,6 +1592,17 @@ class TestWebVTT(unittest.TestCase):
 
         self.assertTrue(content.startswith(codecs.BOM_UTF8))
 
+    def test_copy_and_pickle_preserve_caption_times(self):
+        vtt = webvtt.WebVTT(captions=[Caption(1, 2, 'Hello')])
+        for duplicate in (copy.copy(vtt), copy.deepcopy(vtt)):
+            self.assertEqual(duplicate, vtt)
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            with self.subTest(protocol=protocol):
+                duplicate = pickle.loads(pickle.dumps(vtt, protocol))
+                self.assertEqual(duplicate, vtt)
+                self.assertEqual(duplicate.captions[0].start_time,
+                                 Timestamp.from_milliseconds(1000))
+
     def test_deepcopy(self):
         vtt = webvtt.from_string(self.EQUALITY_CONTENT)
         copied = copy.deepcopy(vtt)
@@ -2264,9 +2275,6 @@ class TestWebVTT(unittest.TestCase):
                          [('00:00:00.009', '00:00:00.012')])
 
     def test_sync_invalid_points(self):
-        with deprecated():
-            before_zero = Timestamp(0, 0, -4, 0)
-            not_int = Timestamp(0, 0, 4.5, 0)
         for points, error in (
                 ((), ValueError),
                 (((1, 2),), ValueError),
@@ -2275,8 +2283,6 @@ class TestWebVTT(unittest.TestCase):
                 (((1, 5), (2, 5)), ValueError),
                 (((1, 2), (3, -4)), ValueError),
                 (((1, 2), (3, float('nan'))), ValueError),
-                (((1, 2), (3, before_zero)), ValueError),
-                (((1, 2), (3, not_int)), TypeError),
                 (((1, 2), (3,)), TypeError),
                 (((1, 2), '34'), TypeError),
                 (((1, 2), (3, None)), TypeError),
@@ -3714,8 +3720,7 @@ class TestParseSBV(unittest.TestCase):
         copies[1].lines.append('changed')
         copies[1].comments.append('changed')
         copies[1].settings.line = '0'
-        with deprecated():
-            copies[1].start_time.seconds = 1
+        copies[1].start_time = 1
         self.assertEqual(vtt.captions[1].text, 'b')
         self.assertEqual(vtt.captions[1].comments, [])
         self.assertFalse(vtt.captions[1].settings)
@@ -3729,9 +3734,8 @@ class TestParseSBV(unittest.TestCase):
         x, y = vtt.iter_slice('00:00:02.000', '00:00:02.500',
                               overlapping=True, clip=True
                               )
-        with deprecated():
-            x.start_time.seconds = 0
-            x.end_time.seconds = 0
+        x.start_time = 0
+        x.end_time = 0
         self.assertEqual((y.start, y.end), ('00:00:02.000', '00:00:02.500'))
 
     def test_iter_slice_clip_needs_overlapping(self):
@@ -3794,10 +3798,8 @@ class TestParseSBV(unittest.TestCase):
 
     def test_iter_slice_invalid_times_of_other_types(self):
         vtt = self._iter_slice_captions()
-        with deprecated():
-            before_zero = Timestamp(0, 0, -1, 0)
         for value in (-1, float('nan'), True, datetime.timedelta(seconds=-1),
-                      before_zero, b'00:00:02.000'):
+                      b'00:00:02.000'):
             for kwargs in ({'start': value}, {'end': value}):
                 with self.subTest(kwargs=kwargs):
                     with self.assertRaises(MalformedCaptionError):

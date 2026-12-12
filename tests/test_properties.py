@@ -90,6 +90,20 @@ contents = st.builds(
     )
 
 
+class TestTimestamp(unittest.TestCase):
+
+    milliseconds = st.integers(min_value=0, max_value=10 ** 10 * 3_600_000 - 1)
+
+    @given(milliseconds, milliseconds)
+    def test_milliseconds_round_trip_and_ordering(self, first, second):
+        left = webvtt.Timestamp.from_milliseconds(first)
+        right = webvtt.Timestamp.from_milliseconds(second)
+        self.assertEqual(left.in_milliseconds(), first)
+        self.assertEqual(right.in_milliseconds(), second)
+        self.assertEqual(left < right, first < second)
+        self.assertEqual(left == right, first == second)
+
+
 class TestParsing(unittest.TestCase):
 
     @untimed

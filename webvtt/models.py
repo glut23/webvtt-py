@@ -8,9 +8,9 @@ import fractions
 import functools
 import html
 import math
+import operator
 import re
 import typing
-import warnings
 from collections.abc import Callable, Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
@@ -28,28 +28,25 @@ _DECIMAL_CONTEXT = decimal.Context()
 _MAX_MILLISECONDS = 10 ** 10 * 3_600_000 - 1
 _OUT_OF_RANGE = 'Time after the largest timestamp 9999999999:59:59.999'
 
-# the fields of a Timestamp, which warn when assigned
-_TIMESTAMP_FIELDS = frozenset(('hours', 'minutes', 'seconds', 'milliseconds'))
 
-# sets an attribute without the __setattr__ of the class, and keeps the
-# compact attribute storage of CPython, which reading __dict__ gives up
-_set_attribute = object.__setattr__
+def _time_fields(total: int) -> tuple[int, int, int, int]:
+    """Return the hours, minutes, seconds and milliseconds of a time."""
+    seconds, milliseconds = divmod(total, 1000)
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    return hours, minutes, seconds, milliseconds
 
 
 @functools.total_ordering
 class Timestamp:
-    """Representation of a timestamp."""
+    """An immutable time in milliseconds."""
+
+    __slots__ = ('__total', '__weakref__')
 
     # hours have up to 10 digits, see _MAX_MILLISECONDS
     PATTERN = re.compile(
         r'(?:([0-9]{1,10}):)?([0-9]{1,2}):([0-9]{1,2})\.([0-9]{1,3})'
         )
-
-    # the fields, which 1.0 makes read-only, see __setattr__
-    hours: int
-    minutes: int
-    seconds: int
-    milliseconds: int
 
     def __init__(
             self,
@@ -59,86 +56,89 @@ class Timestamp:
             milliseconds: int = 0
             ):
         """
-        Initialize.
+        Initialize from time fields, carrying values over their range.
 
-        Fields that are not ``int``, negative, or over their range, as
-        minutes or seconds over 59, raise a ``DeprecationWarning``, and are
-        kept as they are until 1.0. From 1.0, fields that are not ``int``
-        raise ``TypeError``, a time before zero or after the largest
-        timestamp raises `MalformedCaptionError`, and fields over their
-        range carry over, so 75 minutes are 1 hour and 15 minutes.
+        :raises TypeError: if a field is not an ``int``
+        :raises MalformedCaptionError: if the total is before zero or
+            after the largest timestamp
         """
-        _warn_if_not_valid(hours, minutes, seconds, milliseconds)
-        # set past __setattr__, which warns about changing the fields
-        _set_attribute(self, 'hours', hours)
-        _set_attribute(self, 'minutes', minutes)
-        _set_attribute(self, 'seconds', seconds)
-        _set_attribute(self, 'milliseconds', milliseconds)
+        # Inspect the slot, bypassing a subclass's missing-attribute fallback.
+        try:
+            object.__getattribute__(self, '_Timestamp__total')
+        except AttributeError:
+            pass
+        else:
+            raise AttributeError('Timestamp is immutable')
+        if any(type(field) is not int
+               for field in (hours, minutes, seconds, milliseconds)):
+            raise TypeError('Timestamp fields must be integers')
+        total = ((hours * 60 + minutes) * 60 + seconds) * 1000 + milliseconds
+        if total < 0:
+            raise MalformedCaptionError('Timestamp before zero')
+        if total > _MAX_MILLISECONDS:
+            raise MalformedCaptionError(_OUT_OF_RANGE)
+        self.__total = total
 
-    @classmethod
-    def _new(
-            cls,
-            hours: int,
-            minutes: int,
-            seconds: int,
-            milliseconds: int
-            ) -> 'Timestamp':
-        """Return a timestamp of valid fields, without checking them."""
-        if cls is not Timestamp:
-            # a subclass may set more in its __init__
-            return cls(hours, minutes, seconds, milliseconds)
-        timestamp = object.__new__(cls)
-        _set_attribute(timestamp, 'hours', hours)
-        _set_attribute(timestamp, 'minutes', minutes)
-        _set_attribute(timestamp, 'seconds', seconds)
-        _set_attribute(timestamp, 'milliseconds', milliseconds)
-        return timestamp
+    @property
+    def hours(self) -> int:
+        """Return the hours."""
+        return self.__total // 3_600_000
 
-    # hidden from type checkers, which would otherwise accept assigning any
-    # attribute name, as __setattr__ takes any; always true when running
-    if not typing.TYPE_CHECKING:  # pragma: no branch
-        def __setattr__(self, name: str, value: object) -> None:
-            """
-            Set an attribute.
+    @property
+    def minutes(self) -> int:
+        """Return the minutes within the hour."""
+        return self.__total // 60_000 % 60
 
-            Assigning a field raises a ``DeprecationWarning``, as a
-            timestamp cannot be changed in 1.0, and sets it until then.
-            """
-            if name in _TIMESTAMP_FIELDS:
-                _warn_field_assignment(name)
-            super().__setattr__(name, value)
+    @property
+    def seconds(self) -> int:
+        """Return the seconds within the minute."""
+        return self.__total // 1000 % 60
+
+    @property
+    def milliseconds(self) -> int:
+        """Return the milliseconds within the second."""
+        return self.__total % 1000
 
     def __str__(self) -> str:
         """Return the string representation of the timestamp."""
-        return (
-            f'{self.hours:02d}:{self.minutes:02d}:{self.seconds:02d}'
-            f'.{self.milliseconds:03d}'
-            )
+        return '%02d:%02d:%02d.%03d' % self.to_tuple()
 
     def to_tuple(self) -> tuple[int, int, int, int]:
         """Return the timestamp in tuple form."""
-        return self.hours, self.minutes, self.seconds, self.milliseconds
+        return _time_fields(self.__total)
 
     def __repr__(self) -> str:
-        """Return the string representation of the caption."""
-        return (f'<{self.__class__.__name__} '
-                f'hours={self.hours} '
-                f'minutes={self.minutes} '
-                f'seconds={self.seconds} '
-                f'milliseconds={self.milliseconds}>'
-                )
+        """Return the timestamp with its normalized fields."""
+        hours, minutes, seconds, milliseconds = self.to_tuple()
+        return (f'{self.__class__.__name__}(hours={hours}, minutes={minutes}, '
+                f'seconds={seconds}, milliseconds={milliseconds})')
+
+    def __hash__(self) -> int:
+        """Hash the time represented by the timestamp."""
+        return hash(self.__total)
+
+    def __reduce_ex__(
+            self,
+            protocol: typing.SupportsIndex
+            ) -> str | tuple[typing.Any, ...]:
+        """Keep slots and any subclass state with every pickle protocol."""
+        if type(self) is Timestamp:
+            return Timestamp.from_milliseconds, (self.__total,)
+        # The legacy object reducer rejects slots. Its newer reconstruction
+        # tuple can also be serialized by a protocol 0 or 1 pickler.
+        return super().__reduce_ex__(max(2, operator.index(protocol)))
 
     def __eq__(self, other: object) -> bool:
         """Compare equality with other object."""
         if not isinstance(other, Timestamp):
             return NotImplemented
-        return self.to_tuple() == other.to_tuple()
+        return self.__total == other.__total
 
     def __lt__(self, other: 'Timestamp') -> bool:
         """Compare less than with other object."""
         if not isinstance(other, Timestamp):
             return NotImplemented
-        return self.to_tuple() < other.to_tuple()
+        return self.__total < other.__total
 
     @classmethod
     def from_string(cls, value: str) -> 'Timestamp':
@@ -167,11 +167,8 @@ class Timestamp:
         if minutes > 59 or seconds > 59:
             raise MalformedCaptionError(f'Invalid timestamp {value!r}')
 
-        return cls._new(int(hours or 0),
-                        minutes,
-                        seconds,
-                        int(fraction.ljust(3, '0'))
-                        )
+        total = ((int(hours or 0) * 60 + minutes) * 60 + seconds) * 1000
+        return cls._from_milliseconds(total + int(fraction.ljust(3, '0')))
 
     @classmethod
     def from_seconds(cls, value: float) -> 'Timestamp':
@@ -233,11 +230,12 @@ class Timestamp:
         if value > _MAX_MILLISECONDS:
             raise ValueError(_OUT_OF_RANGE)
 
-        hours, remainder = divmod(value, 3_600_000)
-        minutes, remainder = divmod(remainder, 60_000)
-        seconds, milliseconds = divmod(remainder, 1000)
-
-        return cls._new(hours, minutes, seconds, milliseconds)
+        if cls is not Timestamp:
+            # A subclass may initialize more than the time fields.
+            return cls(*_time_fields(value))
+        timestamp = object.__new__(cls)
+        timestamp.__total = value
+        return timestamp
 
     def in_seconds(self) -> int:
         """
@@ -246,62 +244,11 @@ class Timestamp:
         The milliseconds are left out, use `in_milliseconds` for the exact
         value.
         """
-        return (self.hours * 3600 +
-                self.minutes * 60 +
-                self.seconds
-                )
+        return self.__total // 1000
 
     def in_milliseconds(self) -> int:
         """Return the timestamp in milliseconds."""
-        return self.in_seconds() * 1000 + self.milliseconds
-
-
-def _warn_if_not_valid(
-        hours: int,
-        minutes: int,
-        seconds: int,
-        milliseconds: int
-        ) -> None:
-    """
-    Warn about fields of a `Timestamp` that 1.0 normalizes or rejects.
-
-    In 1.0, fields that are not ``int`` raise ``TypeError``, a time before
-    zero or after the largest timestamp raises `MalformedCaptionError`, and
-    fields over their range carry over, so 75 minutes are 1 hour and 15
-    minutes.
-    """
-    fields = (hours, minutes, seconds, milliseconds)
-    if any(type(field) is not int for field in fields):
-        change = 'fields that are not int raise TypeError'
-    else:
-        total = ((hours * 60 + minutes) * 60 + seconds) * 1000 + milliseconds
-        if (hours >= 0 and 0 <= minutes <= 59 and 0 <= seconds <= 59 and
-                0 <= milliseconds <= 999 and total <= _MAX_MILLISECONDS):
-            return
-        if total < 0 or total > _MAX_MILLISECONDS:
-            change = ('a time before zero or after the largest timestamp '
-                      'raises MalformedCaptionError')
-        else:
-            change = ('fields out of their range carry over, so this is '
-                      f'{Timestamp._from_milliseconds(total)}')
-    warnings.warn(
-        'Creating a Timestamp with fields that are not int, negative or '
-        f'out of their range is deprecated, as from 1.0 {change}: use '
-        'Timestamp.from_milliseconds or Timestamp.from_seconds for a total',
-        DeprecationWarning,
-        stacklevel=3
-        )
-
-
-def _warn_field_assignment(name: str) -> None:
-    """Warn that a field of a `Timestamp` is assigned, which 1.0 rejects."""
-    warnings.warn(
-        f'Assigning the {name} of a Timestamp is deprecated, as from 1.0 a '
-        'Timestamp cannot be changed: create a new one, as with '
-        'Timestamp.from_milliseconds, and assign it, as to Caption.start',
-        DeprecationWarning,
-        stacklevel=3
-        )
+        return self.__total
 
 
 def _is_finite(value: float | fractions.Fraction) -> bool:
@@ -396,12 +343,9 @@ def _position_in_milliseconds(value: _Position) -> int:
         return Timestamp.from_string(value).in_milliseconds()
 
     if isinstance(value, Timestamp):
-        if not all(type(field) is int for field in value.to_tuple()):
-            raise TypeError(f'Invalid timestamp {value!r}')
-        milliseconds = value.in_milliseconds()
-    else:
-        milliseconds = _offset_in_milliseconds(value, name='timestamp')
+        return value.in_milliseconds()
 
+    milliseconds = _offset_in_milliseconds(value, name='timestamp')
     if milliseconds < 0:
         raise ValueError(f'Invalid timestamp {value!r}')
     if milliseconds > _MAX_MILLISECONDS:
@@ -412,10 +356,7 @@ def _position_in_milliseconds(value: _Position) -> int:
 
 def _to_timestamp(value: _Position) -> Timestamp:
     """
-    Return a time of a caption or of a range as a new `Timestamp`.
-
-    The value is read as the times of ``sync``, and a `Timestamp` is
-    copied, so it is not shared with where it comes from.
+    Return a time of a caption or of a range as a `Timestamp`.
 
     :param value: a timestamp, as a string or a `Timestamp`, a number of
         seconds or a ``timedelta``
@@ -427,6 +368,8 @@ def _to_timestamp(value: _Position) -> Timestamp:
     """
     if isinstance(value, str):
         return Timestamp.from_string(value)
+    if isinstance(value, Timestamp):
+        return value
 
     try:
         milliseconds = _position_in_milliseconds(value)
@@ -436,38 +379,11 @@ def _to_timestamp(value: _Position) -> Timestamp:
     return Timestamp._from_milliseconds(milliseconds)
 
 
-def _caption_time(value: object, name: str) -> Timestamp:
-    """
-    Return a time assigned to a caption as a `Timestamp`.
-
-    A `Timestamp` is kept as it is, as before 0.9.0, and what `Caption.start`
-    takes becomes a `Timestamp`, as in 1.0. Anything else raises a
-    ``DeprecationWarning`` and is kept as it is, as 1.0 rejects it.
-
-    :param value: the time assigned
-    :param name: the name of the attribute, for the warning
-    :returns: the time
-    """
-    if isinstance(value, Timestamp):
-        return value
-    try:
-        return _to_timestamp(typing.cast(_Position, value))
-    except MalformedCaptionError:
-        warnings.warn(
-            f'Assigning {value!r} to Caption.{name} is deprecated, as from '
-            '1.0 it raises MalformedCaptionError: assign a timestamp '
-            'string, a Timestamp, a number of seconds or a timedelta',
-            DeprecationWarning,
-            stacklevel=3
-            )
-        return typing.cast(Timestamp, value)
-
-
 def _optional_timestamp(
         value: _Position | None
         ) -> Timestamp | None:
     """
-    Return a time that may be missing as a new `Timestamp`.
+    Return a time that may be missing as a `Timestamp`.
 
     :param value: the time, or None or an empty string when it is missing,
         as times were only strings before and an empty one was accepted
@@ -475,14 +391,16 @@ def _optional_timestamp(
 
     :raises MalformedCaptionError: if the value is not a valid time
     """
-    if value is None or value == '':
+    if isinstance(value, str):
+        return Timestamp.from_string(value) if value else None
+    if value is None:
         return None
     return _to_timestamp(value)
 
 
 def _time_or_zero(value: _Position | None) -> Timestamp:
     """
-    Return a time that may be missing as a new `Timestamp`, or zero.
+    Return a time that may be missing as a `Timestamp`, or zero.
 
     :param value: the time, or None or an empty string when it is missing
     :returns: the time as with `_to_timestamp`, or ``00:00:00.000`` when it
@@ -491,7 +409,7 @@ def _time_or_zero(value: _Position | None) -> Timestamp:
     :raises MalformedCaptionError: if the value is not a valid time
     """
     timestamp = _optional_timestamp(value)
-    return Timestamp._new(0, 0, 0, 0) if timestamp is None else timestamp
+    return Timestamp._from_milliseconds(0) if timestamp is None else timestamp
 
 
 def _divide_rounded(numerator: int, denominator: int) -> int:
@@ -1179,20 +1097,12 @@ class Caption:
             settings is not a string, a `CueSettings` instance or None
         :raises TypeError: if text is not a string or a sequence of strings
         """
-        # new timestamps, set without the checks of start_time and end_time
         self._start_time = _time_or_zero(start)
         self._end_time = _time_or_zero(end)
         self.identifier = identifier
         self._settings = _to_cue_settings(settings)
         self.lines = _caption_lines([] if text is None else text)
         self.comments: list[str] = []
-
-    def __setstate__(self, state: dict[str, object]) -> None:
-        """Restore a pickled caption, also one pickled before 0.9.0."""
-        for name in ('start_time', 'end_time'):
-            if name in state:
-                state[f'_{name}'] = state.pop(name)
-        self.__dict__.update(state)
 
     @property
     def start_time(self) -> Timestamp:
@@ -1204,12 +1114,10 @@ class Caption:
         """
         Set the start time of the caption.
 
-        :param value: a `Timestamp`, which is kept as it is, or what `start`
-            takes, which becomes a `Timestamp`. Any other value is
-            deprecated, and is kept as it is until 1.0, which raises
-            `MalformedCaptionError` for it.
+        :param value: a `Timestamp`, or what `start` takes
+        :raises MalformedCaptionError: if the value is not a valid time
         """
-        self._start_time = _caption_time(value, 'start_time')
+        self._start_time = _to_timestamp(value)
 
     @property
     def end_time(self) -> Timestamp:
@@ -1222,8 +1130,9 @@ class Caption:
         Set the end time of the caption, as `start_time` sets the start.
 
         :param value: a `Timestamp`, or what `end` takes
+        :raises MalformedCaptionError: if the value is not a valid time
         """
-        self._end_time = _caption_time(value, 'end_time')
+        self._end_time = _to_timestamp(value)
 
     def __repr__(self) -> str:
         """Return the string representation of the caption."""
@@ -1268,7 +1177,7 @@ class Caption:
 
         :raises MalformedCaptionError: if the value is not a valid time
         """
-        self.start_time = _to_timestamp(value)
+        self.start_time = value
 
     @property
     def end(self) -> str:
@@ -1285,7 +1194,7 @@ class Caption:
 
         :raises MalformedCaptionError: if the value is not a valid time
         """
-        self.end_time = _to_timestamp(value)
+        self.end_time = value
 
     @property
     def settings(self) -> CueSettings:
@@ -1552,11 +1461,7 @@ def _caption_from_timings(
     except ValueError:
         return None
 
-    caption = Caption(text=lines)
-    # the timestamps are new, so the caption keeps them instead of copies
-    caption._start_time = start_time
-    caption._end_time = end_time
-    return caption
+    return Caption(start_time, end_time, lines)
 
 
 @dataclass

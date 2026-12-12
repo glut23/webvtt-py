@@ -1,6 +1,5 @@
 import copy
 import datetime
-import os
 import pickle
 import re
 import time
@@ -14,7 +13,15 @@ from webvtt.models import (
     )
 from webvtt.errors import MalformedCaptionError, MalformedRegionError
 
-from .helpers import deprecated
+
+class LabeledTimestamp(Timestamp):
+    """A subclass with an extra constructor argument and a slot."""
+
+    __slots__ = ('label', '__dict__')
+
+    def __init__(self, seconds, label):
+        super().__init__(seconds=seconds)
+        self.label = label
 
 
 class TestTimestamp(unittest.TestCase):
@@ -212,7 +219,7 @@ class TestTimestamp(unittest.TestCase):
 
         self.assertEqual(
             repr(timestamp),
-            '<Timestamp hours=1 minutes=12 seconds=45 milliseconds=320>'
+            'Timestamp(hours=1, minutes=12, seconds=45, milliseconds=320)'
             )
 
     def test_from_seconds(self):
@@ -298,20 +305,6 @@ class TestTimestamp(unittest.TestCase):
             0
             )
 
-
-class TestTimestampDeprecations(unittest.TestCase):
-
-    def assert_warns_once(self, function, *args):
-        with warnings.catch_warnings(record=True) as warns:
-            warnings.simplefilter('always')
-            result = function(*args)
-        self.assertEqual(len(warns), 1)
-        self.assertIs(warns[0].category, DeprecationWarning)
-        # the warning points to the code making the deprecated use
-        self.assertEqual(os.path.basename(warns[0].filename),
-                         os.path.basename(__file__))
-        return result, str(warns[0].message)
-
     def test_from_milliseconds(self):
         for value, expected in ((0, '00:00:00.000'),
                                 (1, '00:00:00.001'),
@@ -330,48 +323,101 @@ class TestTimestampDeprecations(unittest.TestCase):
                 with self.assertRaises(MalformedCaptionError):
                     Timestamp.from_milliseconds(value)
 
-    def test_fields_that_change_in_1_0_warn(self):
-        for fields, expected, change in (
-                ((0, 75, 0, 0), '00:75:00.000',
-                 'carry over, so this is 01:15:00.000'),
-                ((1, -1, 0, 0), '01:-1:00.000',
-                 'carry over, so this is 00:59:00.000'),
-                ((0, 0, -1, 0), '00:00:-1.000',
-                 'before zero or after the largest timestamp raises'),
-                ((10 ** 10, 0, 0, 0), '10000000000:00:00.000',
-                 'before zero or after the largest timestamp raises'),
-                ((0, 0, 1.5, 0), None, 'not int raise TypeError'),
-                ((0, 0, True, 0), '00:00:01.000',
-                 'not int raise TypeError')):
+    def test_normalized_fields_compare_and_hash_by_time(self):
+        for fields, normalized in (
+                ((0, 75, 0, 0), (1, 15, 0, 0)),
+                ((1, -1, 0, 0), (0, 59, 0, 0)),
+                ((0, 0, 1, -1), (0, 0, 0, 999)),
+                ((0, 0, 59, 1000), (0, 1, 0, 0))):
             with self.subTest(fields=fields):
-                timestamp, message = self.assert_warns_once(Timestamp,
-                                                            *fields)
-                # created as before until 1.0
-                self.assertEqual(timestamp.to_tuple(), fields)
-                if expected is not None:
-                    self.assertEqual(str(timestamp), expected)
-                self.assertIn(change, message)
-                self.assertIn('Timestamp.from_milliseconds', message)
+                timestamp = Timestamp(*fields)
+                expected = Timestamp(*normalized)
+                self.assertEqual(timestamp.to_tuple(), normalized)
+                self.assertEqual({timestamp: 'cue'}[expected], 'cue')
+                self.assertEqual(str(timestamp), str(expected))
+        self.assertGreater(Timestamp(minutes=61), Timestamp(hours=1))
 
-    def test_valid_fields_do_not_warn(self):
-        with warnings.catch_warnings():
-            warnings.simplefilter('error')
-            for fields in ((), (0, 0, 0, 0), (1, 59, 59, 999),
-                           (10 ** 10 - 1, 59, 59, 999)):
-                with self.subTest(fields=fields):
-                    Timestamp(*fields)
-            Timestamp.from_string('01:02:03.004')
-            Timestamp.from_seconds(1.5)
+    def test_fields_out_of_range(self):
+        for fields in ((0, 0, 0, -1), (10 ** 10, 0, 0, 0)):
+            with self.subTest(fields=fields), self.assertRaises(
+                    MalformedCaptionError):
+                Timestamp(*fields)
+        self.assertEqual(Timestamp(10 ** 10, 0, 0, -1).to_tuple(),
+                         (10 ** 10 - 1, 59, 59, 999))
 
-    def test_assigning_a_field_warns(self):
+    def test_fields_must_be_integers(self):
+        for fields in ((False, 0, 0, 0), (0, '1', 0, 0), (0, 0, 1.5, 0),
+                       (0, 0, 0, True)):
+            with self.subTest(fields=fields), self.assertRaises(TypeError):
+                Timestamp(*fields)
+
+    def test_fields_are_read_only(self):
+        timestamp = Timestamp(1, 2, 3, 4)
         for name in ('hours', 'minutes', 'seconds', 'milliseconds'):
-            with self.subTest(name=name):
-                timestamp = Timestamp(1, 2, 3, 4)
-                _, message = self.assert_warns_once(setattr, timestamp,
-                                                    name, 5)
-                self.assertEqual(getattr(timestamp, name), 5)
-                self.assertIn(f'Assigning the {name} of a Timestamp', message)
-                self.assertIn('cannot be changed', message)
+            with self.subTest(name=name), self.assertRaises(AttributeError):
+                setattr(timestamp, name, 5)
+        self.assertEqual(timestamp.to_tuple(), (1, 2, 3, 4))
+
+    def test_reinitializing_preserves_shared_time_and_hash(self):
+        timestamp = Timestamp(milliseconds=1)
+        caption = Caption(timestamp, timestamp, 'cue')
+        times = {timestamp: 'cue'}
+        with self.assertRaises(AttributeError):
+            timestamp.__init__(milliseconds=2)
+        self.assertEqual(times[Timestamp(milliseconds=1)], 'cue')
+        self.assertEqual((caption.start, caption.end),
+                         ('00:00:00.001', '00:00:00.001'))
+
+    def test_subclass_default_attribute_does_not_hide_an_empty_slot(self):
+        class Cue(Timestamp):
+            def __getattr__(self, name):
+                return None
+
+        timestamp = Cue(seconds=1)
+        with self.assertRaises(AttributeError):
+            timestamp.__init__(seconds=2)
+        self.assertEqual(timestamp.in_milliseconds(), 1000)
+
+    def test_pickle_protocols_keep_time_and_subclass_state(self):
+        timestamp = LabeledTimestamp(1, 'intro')
+        timestamp.language = 'es'
+        for protocol in range(pickle.HIGHEST_PROTOCOL + 1):
+            with self.subTest(protocol=protocol):
+                restored = pickle.loads(pickle.dumps(timestamp, protocol))
+                self.assertIs(type(restored), LabeledTimestamp)
+                self.assertEqual(restored, Timestamp(seconds=1))
+                self.assertEqual((restored.label, restored.language),
+                                 ('intro', 'es'))
+
+    def test_copies_preserve_subclass_state(self):
+        timestamp = LabeledTimestamp(1, [])
+        timestamp.language = timestamp.label
+        timestamp.label.append(timestamp)
+        shallow = copy.copy(timestamp)
+        deep = copy.deepcopy(timestamp)
+        for copied in (shallow, deep):
+            self.assertIs(type(copied), LabeledTimestamp)
+            self.assertIsNot(copied, timestamp)
+            self.assertEqual(copied, timestamp)
+            self.assertIs(copied.label, copied.language)
+        self.assertIs(shallow.label, timestamp.label)
+        self.assertIsNot(deep.label, timestamp.label)
+        self.assertIs(deep.label[0], deep)
+
+    def test_timestamp_subclass_can_get_copy_hooks_from_mixin(self):
+        class CopyMixin:
+            def __copy__(self):
+                return 'shallow'
+
+            def __deepcopy__(self, memo):
+                return 'deep'
+
+        class Cue(Timestamp, CopyMixin):
+            pass
+
+        timestamp = Cue()
+        self.assertEqual(copy.copy(timestamp), 'shallow')
+        self.assertEqual(copy.deepcopy(timestamp), 'deep')
 
     def test_subclass_created_with_its_init(self):
         class Cue(Timestamp):
@@ -386,13 +432,6 @@ class TestTimestampDeprecations(unittest.TestCase):
                 self.assertIsInstance(timestamp, Cue)
                 self.assertEqual(timestamp.label, 'cue')
                 self.assertEqual(str(timestamp), '00:00:01.500')
-
-    def test_other_attributes_do_not_warn(self):
-        timestamp = Timestamp(1, 2, 3, 4)
-        with warnings.catch_warnings():
-            warnings.simplefilter('error')
-            timestamp.label = 'intro'
-        self.assertEqual(timestamp.label, 'intro')
 
     def test_caption_times(self):
         timestamp = Timestamp(0, 0, 1, 500)
@@ -410,17 +449,15 @@ class TestTimestampDeprecations(unittest.TestCase):
                     self.assertEqual(str(getattr(caption, name)),
                                      '00:00:01.500')
 
-    def test_caption_times_that_change_in_1_0_warn(self):
+    def test_invalid_caption_time_leaves_the_old_value(self):
         for name in ('start_time', 'end_time'):
             for value in ('garbage', None, -1, b'00:00:01.000'):
                 with self.subTest(name=name, value=value):
-                    caption = Caption()
-                    _, message = self.assert_warns_once(setattr, caption,
-                                                        name, value)
-                    # kept as it is until 1.0
-                    self.assertIs(getattr(caption, name), value)
-                    self.assertIn(f'to Caption.{name} is deprecated', message)
-                    self.assertIn('MalformedCaptionError', message)
+                    caption = Caption(1, 2)
+                    previous = getattr(caption, name)
+                    with self.assertRaises(MalformedCaptionError):
+                        setattr(caption, name, value)
+                    self.assertIs(getattr(caption, name), previous)
 
     def test_pickle_and_copies(self):
         caption = Caption('00:00:01.000', '00:00:02.500', 'Hi')
@@ -436,18 +473,6 @@ class TestTimestampDeprecations(unittest.TestCase):
             for copied in (pickle.loads(pickle.dumps(timestamp)),
                            copy.copy(timestamp), copy.deepcopy(timestamp)):
                 self.assertEqual(copied.to_tuple(), (1, 2, 3, 4))
-
-    def test_caption_state_of_0_8_0(self):
-        # captions pickled by 0.8.0 keep their times as start_time and
-        # end_time
-        state = dict(vars(Caption('00:00:01.000', '00:00:02.500', 'Hi')))
-        state['start_time'] = state.pop('_start_time')
-        state['end_time'] = state.pop('_end_time')
-        caption = Caption.__new__(Caption)
-        caption.__setstate__(state)
-        self.assertEqual((caption.start, caption.end),
-                         ('00:00:01.000', '00:00:02.500'))
-        self.assertNotIn('start_time', vars(caption))
 
 
 class TestCaption(unittest.TestCase):
@@ -743,30 +768,24 @@ class TestCaption(unittest.TestCase):
         self.assertEqual(caption.start, '00:00:01.001')
         self.assertEqual(caption.end, '00:00:02.500')
 
-    def test_timestamp_copied(self):
-        timestamp = Timestamp(0, 0, 3, 0)
+    def test_caption_can_share_an_immutable_timestamp(self):
+        timestamp = Timestamp(seconds=3)
         caption = Caption(timestamp, timestamp, 'x')
-        with deprecated():
-            timestamp.seconds = 9
-
+        self.assertIs(caption.start_time, timestamp)
+        self.assertIs(caption.end_time, timestamp)
+        caption.start_time = 2
         self.assertEqual((caption.start, caption.end),
-                         ('00:00:03.000', '00:00:03.000'))
-        self.assertIsNot(caption.start_time, caption.end_time)
+                         ('00:00:02.000', '00:00:03.000'))
 
     def test_timestamp_fields_normalized(self):
-        with deprecated():
-            caption = Caption(Timestamp(0, 0, 75, 0), Timestamp(0, 90, 0, 0))
+        caption = Caption(Timestamp(0, 0, 75, 0), Timestamp(0, 90, 0, 0))
         self.assertEqual(caption.start, '00:01:15.000')
         self.assertEqual(caption.end, '01:30:00.000')
 
     def test_invalid_times_of_other_types(self):
-        with deprecated():
-            invalid_timestamps = (Timestamp(0, 0, -1, 0),
-                                  Timestamp(0, 0, 1.5, 0),
-                                  Timestamp(0, 0, True, 0))
         for value in (-1, -0.5, float('nan'), float('inf'), True, False,
                       10 ** 20, datetime.timedelta(seconds=-1),
-                      *invalid_timestamps, b'00:00:01.000', [1]):
+                      b'00:00:01.000', [1]):
             with self.subTest(value=value):
                 with self.assertRaises(MalformedCaptionError):
                     Caption(value, '00:00:02.000', 'x')
@@ -794,9 +813,8 @@ class TestCaption(unittest.TestCase):
         copied.lines.append('c')
         copied.comments.append('other')
         copied.settings.line = '1'
-        with deprecated():
-            copied.start_time.seconds = 5
-            copied.end_time.seconds = 6
+        copied.start_time = 5
+        copied.end_time = 6
         copied.identifier = '2'
 
         self.assertEqual(caption.lines, ['a', 'b'])
@@ -2139,8 +2157,7 @@ class TestDeepCopy(unittest.TestCase):
         style = Style('::cue(b) {}')
         style.comments.append('note')
 
-        for value in (Timestamp(1, 2, 3, 4),
-                      CueSettings.from_string('line:0 align:start'),
+        for value in (CueSettings.from_string('line:0 align:start'),
                       caption,
                       style,
                       region,
