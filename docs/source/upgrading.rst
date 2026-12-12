@@ -39,7 +39,11 @@ Timestamp
 ~~~~~~~~~
 
 The fields of a ``Timestamp`` are read-only. To move a cue, assign a new
-value to ``caption.start`` or ``caption.end``, or call ``caption.shift(offset)``.
+value to ``caption.start`` or ``caption.end``, or call
+``caption.shift(offset)``. Assigning a value that is not a valid time to
+``caption.start_time`` or ``caption.end_time`` raises
+``MalformedCaptionError``, as assigning it to ``start`` and ``end`` does.
+
 Timestamps now compare and hash by the time they represent. The constructor
 carries fields over their ranges and raises ``TypeError`` for fields that
 are not ``int``. The ``repr`` uses the normalized values, for example

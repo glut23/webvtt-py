@@ -8,14 +8,7 @@ Changes that may need updates to the code using the library:
 
 * Removed ``WebVTT.read_buffer`` and its alias ``webvtt.read_buffer``, deprecated in 0.5.0, use ``from_buffer`` instead (#192)
 * Removed the ``file`` argument of ``WebVTT``, deprecated in 0.6.0, set the ``file`` attribute instead (#123, #192)
-* ``Timestamp`` is immutable and compares and hashes by time. Integer fields
-  carry over their ranges, so 75 minutes is 1 hour and 15 minutes. A
-  non-integer field raises ``TypeError``, and a total before zero or after
-  the largest timestamp raises ``MalformedCaptionError``. Invalid assignments
-  to ``Caption.start_time`` and ``end_time`` now raise ``MalformedCaptionError``
-  as assigning to ``start`` and ``end`` does. The ``repr`` shows the normalized
-  fields as constructor arguments. Timestamps pickled by earlier versions
-  cannot be loaded (#187).
+* ``Timestamp`` is immutable and compares and hashes by time. Integer fields carry over their ranges, so 75 minutes is 1 hour and 15 minutes. A non-integer field raises ``TypeError``, and a total before zero or after the largest timestamp raises ``MalformedCaptionError``. Invalid assignments to ``Caption.start_time`` and ``end_time`` now raise ``MalformedCaptionError`` as assigning to ``start`` and ``end`` does. The ``repr`` shows the normalized fields as constructor arguments. Timestamps pickled by earlier versions cannot be loaded (#187)
 
 0.9.0 (06-12-2026)
 ------------------
