@@ -14,6 +14,7 @@ Changes that may need updates to the code using the library:
 Changes:
 
 * Added a stability policy to the documentation (#243)
+* Count repeated class selectors when choosing the colour of a cue tag for SRT output with ``keep_formatting=True``
 
 0.9.0 (06-12-2026)
 ------------------

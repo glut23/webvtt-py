@@ -1399,6 +1399,9 @@ class TestCueSelectors(unittest.TestCase):
                 # more classes win over a later rule
                 ('::cue(.a.b) { color: red; } ::cue(.a) { color: blue; }',
                  '<c.a.b>t</c>', 'red'),
+                # a repeated class wins over a class with a type
+                ('::cue(.a.a) { color: red; } ::cue(c.a) { color: blue; }',
+                 '<c.a>t</c>', 'red'),
                 # a class wins over a type
                 ('::cue(.a) { color: red; } ::cue(c) { color: blue; }',
                  '<c.a>t</c>', 'red'),
