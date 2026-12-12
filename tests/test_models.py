@@ -1137,7 +1137,8 @@ class TestCaption(unittest.TestCase):
             warnings.simplefilter('error')
             caption.text = ['Tom & Jerry', '<i>two</i>', '&amp;']
         self.assertEqual(caption.lines,
-                         ['Tom &amp; Jerry', '&lt;i&gt;two&lt;/i&gt;', '&amp;amp;'])
+                         ['Tom &amp; Jerry', '&lt;i&gt;two&lt;/i&gt;',
+                          '&amp;amp;'])
         self.assertEqual(caption.text, 'Tom & Jerry\n<i>two</i>\n&amp;')
 
     def test_assign_displayed_text_to_itself(self):
