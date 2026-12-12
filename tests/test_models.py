@@ -390,6 +390,36 @@ class TestTimestamp(unittest.TestCase):
                 self.assertEqual((restored.label, restored.language),
                                  ('intro', 'es'))
 
+    def test_copies_preserve_subclass_state(self):
+        timestamp = LabeledTimestamp(1, [])
+        timestamp.language = timestamp.label
+        timestamp.label.append(timestamp)
+        shallow = copy.copy(timestamp)
+        deep = copy.deepcopy(timestamp)
+        for copied in (shallow, deep):
+            self.assertIs(type(copied), LabeledTimestamp)
+            self.assertIsNot(copied, timestamp)
+            self.assertEqual(copied, timestamp)
+            self.assertIs(copied.label, copied.language)
+        self.assertIs(shallow.label, timestamp.label)
+        self.assertIsNot(deep.label, timestamp.label)
+        self.assertIs(deep.label[0], deep)
+
+    def test_timestamp_subclass_can_get_copy_hooks_from_mixin(self):
+        class CopyMixin:
+            def __copy__(self):
+                return 'shallow'
+
+            def __deepcopy__(self, memo):
+                return 'deep'
+
+        class Cue(Timestamp, CopyMixin):
+            pass
+
+        timestamp = Cue()
+        self.assertEqual(copy.copy(timestamp), 'shallow')
+        self.assertEqual(copy.deepcopy(timestamp), 'deep')
+
     def test_subclass_created_with_its_init(self):
         class Cue(Timestamp):
             def __init__(self, *fields):
@@ -444,18 +474,6 @@ class TestTimestamp(unittest.TestCase):
             for copied in (pickle.loads(pickle.dumps(timestamp)),
                            copy.copy(timestamp), copy.deepcopy(timestamp)):
                 self.assertEqual(copied.to_tuple(), (1, 2, 3, 4))
-
-    def test_caption_state_of_0_8_0(self):
-        # captions pickled by 0.8.0 keep their times as start_time and
-        # end_time
-        state = dict(vars(Caption('00:00:01.000', '00:00:02.500', 'Hi')))
-        state['start_time'] = state.pop('_start_time')
-        state['end_time'] = state.pop('_end_time')
-        caption = Caption.__new__(Caption)
-        caption.__setstate__(state)
-        self.assertEqual((caption.start, caption.end),
-                         ('00:00:01.000', '00:00:02.500'))
-        self.assertNotIn('start_time', vars(caption))
 
 
 class TestCaption(unittest.TestCase):

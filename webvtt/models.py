@@ -30,6 +30,14 @@ _MAX_MILLISECONDS = 10 ** 10 * 3_600_000 - 1
 _OUT_OF_RANGE = 'Time after the largest timestamp 9999999999:59:59.999'
 
 
+def _time_fields(total: int) -> tuple[int, int, int, int]:
+    """Return the hours, minutes, seconds and milliseconds of a time."""
+    seconds, milliseconds = divmod(total, 1000)
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    return hours, minutes, seconds, milliseconds
+
+
 @functools.total_ordering
 class Timestamp:
     """An immutable time in milliseconds."""
@@ -94,20 +102,17 @@ class Timestamp:
 
     def __str__(self) -> str:
         """Return the string representation of the timestamp."""
-        return (
-            f'{self.hours:02d}:{self.minutes:02d}:{self.seconds:02d}'
-            f'.{self.milliseconds:03d}'
-            )
+        return '%02d:%02d:%02d.%03d' % self.to_tuple()
 
     def to_tuple(self) -> tuple[int, int, int, int]:
         """Return the timestamp in tuple form."""
-        return self.hours, self.minutes, self.seconds, self.milliseconds
+        return _time_fields(self.__total)
 
     def __repr__(self) -> str:
         """Return the timestamp with its normalized fields."""
-        return (f'{self.__class__.__name__}(hours={self.hours}, '
-                f'minutes={self.minutes}, seconds={self.seconds}, '
-                f'milliseconds={self.milliseconds})')
+        hours, minutes, seconds, milliseconds = self.to_tuple()
+        return (f'{self.__class__.__name__}(hours={hours}, minutes={minutes}, '
+                f'seconds={seconds}, milliseconds={milliseconds})')
 
     def __hash__(self) -> int:
         """Hash the time represented by the timestamp."""
@@ -118,6 +123,8 @@ class Timestamp:
             protocol: typing.SupportsIndex
             ) -> str | tuple[typing.Any, ...]:
         """Keep slots and any subclass state with every pickle protocol."""
+        if type(self) is Timestamp:
+            return Timestamp.from_milliseconds, (self.__total,)
         # The legacy object reducer rejects slots. Its newer reconstruction
         # tuple can also be serialized by a protocol 0 or 1 pickler.
         return super().__reduce_ex__(max(2, operator.index(protocol)))
@@ -226,10 +233,7 @@ class Timestamp:
 
         if cls is not Timestamp:
             # A subclass may initialize more than the time fields.
-            hours, remainder = divmod(value, 3_600_000)
-            minutes, remainder = divmod(remainder, 60_000)
-            seconds, milliseconds = divmod(remainder, 1000)
-            return cls(hours, minutes, seconds, milliseconds)
+            return cls(*_time_fields(value))
         timestamp = object.__new__(cls)
         timestamp.__total = value
         return timestamp
@@ -1104,13 +1108,6 @@ class Caption:
         self.lines = _caption_lines([] if text is None else text)
         self.comments: list[str] = []
 
-    def __setstate__(self, state: dict[str, object]) -> None:
-        """Restore a pickled caption, also one pickled before 0.9.0."""
-        for name in ('start_time', 'end_time'):
-            if name in state:
-                state[f'_{name}'] = state.pop(name)
-        self.__dict__.update(state)
-
     @property
     def start_time(self) -> Timestamp:
         """Return the start time of the caption as a `Timestamp`."""
@@ -1137,6 +1134,7 @@ class Caption:
         Set the end time of the caption, as `start_time` sets the start.
 
         :param value: a `Timestamp`, or what `end` takes
+        :raises MalformedCaptionError: if the value is not a valid time
         """
         self._end_time = _to_timestamp(value)
 

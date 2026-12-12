@@ -10,7 +10,6 @@ from webvtt.errors import (
 from webvtt.models import Caption, Region, Style
 
 
-
 class TestWebVTTCueBlock(unittest.TestCase):
 
     def test_is_valid(self):
