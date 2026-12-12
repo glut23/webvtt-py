@@ -11,6 +11,10 @@ Changes that may need updates to the code using the library:
 * ``Timestamp`` is immutable and compares and hashes by time. Integer fields carry over their ranges, so 75 minutes is 1 hour and 15 minutes. A non-integer field raises ``TypeError``, and a total before zero or after the largest timestamp raises ``MalformedCaptionError``. Invalid assignments to ``Caption.start_time`` and ``end_time`` now raise ``MalformedCaptionError`` as assigning to ``start`` and ``end`` does. The ``repr`` shows the normalized fields as constructor arguments. Timestamps pickled by earlier versions cannot be loaded (#187)
 * Assigning to ``Caption.text`` now displays cue tags and character references literally. The setter no longer issues the 0.9 ``DeprecationWarning`` for ``&``, ``<`` or ``>``. Use ``Caption.raw_text`` to set cue markup (#242)
 
+Changes:
+
+* Added a stability policy to the documentation (#243)
+
 0.9.0 (06-12-2026)
 ------------------
 
