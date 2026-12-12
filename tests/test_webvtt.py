@@ -1191,9 +1191,10 @@ class TestWebVTT(unittest.TestCase):
                     self.assertEqual(vtt.file, expected)
 
     def test_reading_and_writing_do_not_set_text(self):
-        # setting Caption.text to cue text warns, which the library itself
-        # must not do
-        with warnings.catch_warnings():
+        # Reading and writing must preserve cue markup without escaping it.
+        with (warnings.catch_warnings(),
+              unittest.mock.patch.object(Caption, 'text',
+                                         property(Caption.text.fget))):
             warnings.simplefilter('error')
             for name in ('cue_tags.vtt', 'styles_colours.vtt',
                          'styles_colours.srt', 'sample.sbv'):
@@ -3877,6 +3878,18 @@ class TestFormats(unittest.TestCase):
 
     def captions(self):
         return webvtt.from_string(self.VTT)
+
+    def test_write_plain_text_set_on_caption(self):
+        caption = Caption(0, 1)
+        caption.text = 'a < b & c\nd > e'
+        vtt = webvtt.WebVTT(captions=[caption])
+        for format, lines in (
+                ('vtt', ['a &lt; b &amp; c', 'd &gt; e']),
+                ('srt', ['a < b & c', 'd > e']),
+                ('sbv', ['a < b & c', 'd > e'])):
+            with self.subTest(format=format):
+                self.assertEqual(
+                    vtt.to_string(format).splitlines()[-2:], lines)
 
     def test_from_string_formats(self):
         for format, string in (('vtt', self.VTT),

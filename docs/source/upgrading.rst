@@ -56,6 +56,17 @@ pickles containing timestamps or captions, re-create them from the subtitle
 file.
 
 
+Setting the text of a caption
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+In 0.9, assigning ``caption.text = '<i>A &amp; B</i>'`` set cue markup
+and raised a ``DeprecationWarning``. A viewer saw "A & B" in italics.
+In 1.0, the same assignment displays ``<i>A &amp; B</i>`` literally without
+a warning. To keep the italics, assign
+``caption.raw_text = '<i>A &amp; B</i>'``.
+The ``text`` argument to ``Caption()`` also accepts cue markup.
+
+
 Upgrading to 0.9.0
 ------------------
 

@@ -11,7 +11,6 @@ import math
 import operator
 import re
 import typing
-import warnings
 from collections.abc import Callable, Generator, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
@@ -1066,10 +1065,6 @@ def escape(text: str) -> str:
             .replace('>', '&gt;'))
 
 
-# the characters that the text setter will escape from 1.0
-_CUE_TEXT_SPECIAL = re.compile('[&<>]')
-
-
 class Caption:
     """Representation of a caption."""
 
@@ -1092,7 +1087,8 @@ class Caption:
             `Timestamp`, a number of seconds or a ``timedelta``, rounded to
             the nearest millisecond. Default: ``00:00:00.000``
         :param end: end time of the caption, as the start time
-        :param text: the text of the caption, or a sequence of its lines
+        :param text: cue text or a sequence of its lines. As with `raw_text`,
+            cue tags and character references are accepted.
         :param identifier: optional identifier
         :param settings: optional cue settings, as a string such as
             ``line:0 align:start`` or a `CueSettings` instance
@@ -1332,29 +1328,17 @@ class Caption:
     @text.setter
     def text(self, value: str | Sequence[str]) -> None:
         """
-        Set the text of the caption.
+        Set the plain text of the caption.
 
-        The value is taken as cue text, as `raw_text` takes it. From 1.0 it
-        is taken as plain text, and its ``&``, ``<`` and ``>`` are escaped,
-        so a value with any of them raises a ``DeprecationWarning``: set cue
-        tags with `raw_text`, and escape plain text with `escape`.
+        Escape ``&``, ``<`` and ``>`` so they display literally.
+        Use `raw_text` to set cue tags.
 
         :param value: the text, or a sequence of its lines
 
         :raises TypeError: if the value is not a string or a sequence of
             strings
         """
-        lines = _caption_lines(value)
-        if any(_CUE_TEXT_SPECIAL.search(line) for line in lines):
-            warnings.warn(
-                'Setting Caption.text to a value with "&", "<" or ">" is '
-                'deprecated, as from 1.0 the value is taken as plain text '
-                'and escaped: set cue tags with raw_text, and escape plain '
-                'text with webvtt.escape()',
-                DeprecationWarning,
-                stacklevel=2
-                )
-        self.lines = lines
+        self.lines = [escape(line) for line in _caption_lines(value)]
 
     @property
     def voice(self) -> str | None:

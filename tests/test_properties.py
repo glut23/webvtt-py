@@ -228,6 +228,15 @@ class TestText(unittest.TestCase):
         self.assertEqual(caption.text, '\n'.join(lines))
 
     @untimed
+    @given(st.lists(st.text(st.characters(exclude_characters='\r\n')),
+                    min_size=1, max_size=4))
+    @example(['<i>Tom &amp; Jerry</i>', '&'])
+    def test_text_reads_back_as_set(self, lines):
+        caption = Caption()
+        caption.text = lines
+        self.assertEqual(caption.text, '\n'.join(lines))
+
+    @untimed
     @given(st.lists(st.text(st.sampled_from('<>/ab v.\t')),
                     min_size=1, max_size=4))
     def test_text_has_no_tags(self, lines):
