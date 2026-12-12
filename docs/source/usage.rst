@@ -569,11 +569,11 @@ Timestamps
     Timestamp.from_string('01:24:11.670').in_seconds()       # 5051
     Timestamp.from_string('01:24:11.670').in_milliseconds()  # 5051670
 
-From 1.0, a ``Timestamp`` cannot be changed, its fields over their range carry
-over, as 75 minutes are 1 hour and 15 minutes, and timestamps are compared and
-hashed by the time they represent. Until then, assigning its ``hours``,
-``minutes``, ``seconds`` or ``milliseconds``, and creating one with fields that
-are not ``int``, negative or over their range, raise a ``DeprecationWarning``.
+A ``Timestamp`` cannot be changed. Integer fields carry over their ranges.
+``Timestamp(minutes=75)`` and ``Timestamp(hours=1, minutes=15)`` compare equal
+and have the same hash. A field that is not an ``int``, including a ``bool``,
+raises ``TypeError``. A total before zero or after ``9999999999:59:59.999``
+raises ``MalformedCaptionError``.
 To change the time of a caption, set its ``start`` or ``end``, or its
 ``start_time`` or ``end_time``, which take a ``Timestamp`` or what ``start`` and
 ``end`` take.

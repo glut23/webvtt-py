@@ -827,11 +827,14 @@ def _parse_cue(
     """
     cue_block = WebVTTCueBlock.from_lines(lines)
     try:
-        settings = CueSettings.from_string(cue_block.settings, strict)
+        settings: str | CueSettings | None = cue_block.settings or None
+        if strict and cue_block.settings:
+            settings = CueSettings.from_string(cue_block.settings, strict=True)
         caption = Caption(cue_block.start,
                           cue_block.end,
                           cue_block.payload,
-                          cue_block.identifier
+                          cue_block.identifier,
+                          settings
                           )
     except MalformedCaptionError:
         if strict:
@@ -841,8 +844,6 @@ def _parse_cue(
         raise MalformedCaptionError(
             f'Cue end time is not after the start time {lines!r}'
             )
-    # the settings are new, so the caption keeps them instead of a copy
-    caption._settings = settings
     return caption
 
 
