@@ -51,7 +51,9 @@ _CSS_ESCAPE = re.compile(
     r'\\(?:([0-9a-fA-F]{1,6})[ \t\n\r\f]?|(.))', re.DOTALL
     )
 
-# the selectors of a rule, split on the commas that are not escaped
+# Split rules and selectors only at unescaped delimiters. Match the
+# contents without requiring a delimiter, so a missing one takes linear time.
+_CSS_RULES = re.compile(r'(?:\\.|[^}\\])+', re.DOTALL)
 _CSS_SELECTORS = re.compile(r'(?:\\.|[^,\\])+', re.DOTALL)
 
 
@@ -627,9 +629,7 @@ def _cue_colours(styles: Iterable[Style]) -> list[_ColourRule]:
     rules = []
     position = 0
     for style in styles:
-        # split the rules on braces, as a regex for them is quadratic on
-        # text without braces
-        for rule in _strip_css_comments(style.text).split('}'):
+        for rule in _CSS_RULES.findall(_strip_css_comments(style.text)):
             selectors, _, declarations = rule.rpartition('{')
             colour = _css_colour(declarations)
             if colour is None:
