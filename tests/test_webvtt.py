@@ -839,7 +839,7 @@ class TestWebVTT(unittest.TestCase):
         vtt = webvtt.from_buffer(buffer, encoding='latin-1')
 
         self.assertEqual(vtt[0].text, 'Caption ñ')
-        self.assertEqual(vtt.encoding, webvtt.webvtt.DEFAULT_ENCODING)
+        self.assertEqual(vtt.encoding, 'utf-8')
 
         buffer.seek(0)
         with self.assertRaises(UnicodeDecodeError):

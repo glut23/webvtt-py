@@ -44,7 +44,7 @@ class Timestamp:
     __slots__ = ('__total', '__weakref__')
 
     # hours have up to 10 digits, see _MAX_MILLISECONDS
-    PATTERN = re.compile(
+    _PATTERN = re.compile(
         r'(?:([0-9]{1,10}):)?([0-9]{1,2}):([0-9]{1,2})\.([0-9]{1,3})'
         )
 
@@ -158,7 +158,7 @@ class Timestamp:
         if type(value) is not str:
             raise MalformedCaptionError(f'Invalid timestamp {value!r}')
 
-        match = cls.PATTERN.fullmatch(value)
+        match = cls._PATTERN.fullmatch(value)
         if not match:
             raise MalformedCaptionError(f'Invalid timestamp {value!r}')
 
@@ -798,7 +798,7 @@ class _Settings:
     the last valid one when it is repeated, and validates a new value.
     """
 
-    VALIDATORS: typing.ClassVar[dict[str, Callable[[str], bool]]] = {}
+    _VALIDATORS: typing.ClassVar[dict[str, Callable[[str], bool]]] = {}
 
     # what a setting is called in error messages
     _KIND = 'setting'
@@ -856,8 +856,8 @@ class _Settings:
             for setting in settings._settings:
                 parts = _split_setting(setting)
                 if (not parts or
-                        parts[0] not in cls.VALIDATORS or
-                        not cls.VALIDATORS[parts[0]](parts[1])):
+                        parts[0] not in cls._VALIDATORS or
+                        not cls._VALIDATORS[parts[0]](parts[1])):
                     raise cls._ERROR(f'Invalid {cls._KIND} {setting!r}')
                 if parts[0] in names:
                     raise cls._ERROR(f'Repeated {cls._KIND} {setting!r}')
@@ -895,7 +895,7 @@ class _Settings:
             parts = _split_setting(setting)
             if (parts and
                     parts[0] == name and
-                    self.VALIDATORS[name](parts[1])):
+                    self._VALIDATORS[name](parts[1])):
                 value = parts[1]
         return value
 
@@ -910,7 +910,7 @@ class _Settings:
         """
         if value is not None and (
                 type(value) is not str or
-                not self.VALIDATORS[name](value)
+                not self._VALIDATORS[name](value)
                 ):
             raise self._ERROR(f'Invalid {name} {self._KIND} {value!r}')
 
@@ -938,7 +938,7 @@ class CueSettings(_Settings):
     the last valid one when it is repeated, and validates a new value.
     """
 
-    VALIDATORS = {
+    _VALIDATORS = {
         'vertical': lambda value: value in ('rl', 'lr'),
         'line': _is_valid_line,
         'position': _is_valid_position,
@@ -1067,11 +1067,6 @@ def escape(text: str) -> str:
 
 class Caption:
     """Representation of a caption."""
-
-    # not used, as the voices are read with the cue tags; public until 1.0
-    VOICE_SPAN_PATTERN = re.compile(
-        r'<v(?:\.\w+)*[ \t\n\f\r]+([^> \t\n\f\r][^>]*)>'
-        )
 
     def __init__(self,
                  start: _Position | None = None,
@@ -1585,7 +1580,7 @@ class Region(_Settings):
     the last valid one when it is repeated, and validates a new value.
     """
 
-    VALIDATORS = {
+    _VALIDATORS = {
         'id': _is_valid_identifier,
         'width': _is_percentage,
         'lines': lambda value: bool(_NUMBER_OF_LINES.fullmatch(value)),

@@ -30,7 +30,7 @@ from .models import (
     )
 from .errors import MissingFilenameError
 
-DEFAULT_ENCODING = 'utf-8'
+_DEFAULT_ENCODING = 'utf-8'
 
 _T = typing.TypeVar('_T')
 
@@ -113,7 +113,7 @@ class WebVTT:
         self.regions = _list_or_new(regions)
         self.parse_issues: list[ParseIssue] = []
         self._has_bom = False
-        self.encoding = DEFAULT_ENCODING
+        self.encoding = _DEFAULT_ENCODING
         # the encoding given to read SRT, which save_as_srt keeps
         self._srt_encoding: str | None = None
 

@@ -38,7 +38,7 @@ class TestRoundTrip(unittest.TestCase):
                 self.assertTrue((PATH_TO_SAMPLES / name).is_file())
 
     def test_samples_read_without_warnings(self):
-        # the library itself does not make the uses deprecated for 1.0
+        # reading the samples raises no warning
         with warnings.catch_warnings():
             warnings.simplefilter('error')
             for path, format in _samples():

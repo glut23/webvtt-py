@@ -2,8 +2,7 @@
 
 import re
 import typing
-import warnings
-from collections.abc import Generator, Iterable, Mapping, Sequence
+from collections.abc import Generator, Iterable, Sequence
 from dataclasses import dataclass, field
 
 from .errors import (
@@ -28,36 +27,6 @@ class ParserOutput:
     metadata: list[str] = field(default_factory=list)
     regions: list[Region] = field(default_factory=list)
     issues: list[ParseIssue] = field(default_factory=list)
-
-    @classmethod
-    def from_data(
-            cls,
-            data: Mapping[str, typing.Any]
-            ) -> 'ParserOutput':
-        """
-        Return a `ParserOutput` instance from the provided data.
-
-        Deprecated, as the parser creates the output directly, and removed
-        in 1.0.
-
-        :param data: data from the parser
-        :returns: an instance of `ParserOutput`
-        """
-        warnings.warn(
-            'ParserOutput.from_data is deprecated and is removed in 1.0: '
-            'read captions with webvtt.read() or webvtt.from_string()',
-            DeprecationWarning,
-            stacklevel=2
-            )
-        items = data.get('items', [])
-        return cls(
-            captions=[it for it in items if isinstance(it, Caption)],
-            styles=[it for it in items if isinstance(it, Style)],
-            regions=[it for it in items if isinstance(it, Region)],
-            header_comments=data.get('header_comments', []),
-            footer_comments=data.get('footer_comments', []),
-            issues=data.get('issues', [])
-            )
 
 
 class WebVTTCueBlock:
