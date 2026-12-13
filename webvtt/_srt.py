@@ -659,12 +659,12 @@ def _colour_rule(
     if match is None or not any(match.groups()):
         return None
     name, classes = match.group(1), match.group(2)
+    class_selectors = _CSS_CLASS.findall(classes)
     class_names = frozenset(
-        _css_unescape(class_name)
-        for class_name in _CSS_CLASS.findall(classes)
+        _css_unescape(class_name) for class_name in class_selectors
         )
-    # the specificity of CSS: the classes, then the tag name
-    priority = (len(class_names), int(name is not None), position)
+    # repeated classes count for specificity, even if they match only once
+    priority = (len(class_selectors), int(name is not None), position)
     return _ColourRule(name and name.lower(), class_names, priority, colour)
 
 
