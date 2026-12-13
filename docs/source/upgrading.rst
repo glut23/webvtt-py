@@ -67,6 +67,25 @@ a warning. To keep the italics, assign
 The ``text`` argument to ``Caption()`` also accepts cue markup.
 
 
+Internal modules
+~~~~~~~~~~~~~~~~
+
+The modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and
+``webvtt.utils``, deprecated in 0.9.0, are removed, as is
+``ParserOutput.from_data``. Read and write captions through the public API
+of the ``webvtt`` package, as in the notes for 0.9.0 below. The modules
+``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and ``webvtt._utils`` are
+internal, and can change in any release.
+
+The class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and
+``Region.VALIDATORS``, and the constant ``webvtt.webvtt.DEFAULT_ENCODING``,
+are private, and ``Caption.VOICE_SPAN_PATTERN`` is removed. A ``VALIDATORS``
+set on a subclass of ``CueSettings`` or ``Region`` is no longer used. To read
+or check a timestamp string, use ``Timestamp.from_string``, which raises
+``MalformedCaptionError`` for one that is not valid. The voices of a caption
+are in ``Caption.voice`` and ``Caption.voices``.
+
+
 Upgrading to 0.9.0
 ------------------
 
