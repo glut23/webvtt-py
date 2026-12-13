@@ -197,14 +197,14 @@ License
 
 Licensed under the MIT License.
 
-.. |pypi| image:: https://img.shields.io/pypi/v/webvtt-py.svg
+.. |pypi| image:: https://img.shields.io/pypi/v/webvtt-py
     :target: https://pypi.org/project/webvtt-py/
 
-.. |pyversions| image:: https://img.shields.io/pypi/pyversions/webvtt-py.svg
+.. |pyversions| image:: https://img.shields.io/pypi/pyversions/webvtt-py
     :alt: Supported Python versions
     :target: https://pypi.org/project/webvtt-py/
 
-.. |license| image:: https://img.shields.io/pypi/l/webvtt-py.svg
+.. |license| image:: https://img.shields.io/pypi/l/webvtt-py
     :alt: MIT License
     :target: https://opensource.org/licenses/MIT
 
