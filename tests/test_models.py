@@ -785,6 +785,7 @@ class TestCaption(unittest.TestCase):
     def test_invalid_times_of_other_types(self):
         for value in (-1, -0.5, float('nan'), float('inf'), True, False,
                       10 ** 20, datetime.timedelta(seconds=-1),
+                      -0.0004, datetime.timedelta(microseconds=-1),
                       b'00:00:01.000', [1]):
             with self.subTest(value=value):
                 with self.assertRaises(MalformedCaptionError):
