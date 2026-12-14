@@ -346,7 +346,8 @@ def _position_in_milliseconds(value: _Position) -> int:
         return value.in_milliseconds()
 
     milliseconds = _offset_in_milliseconds(value, name='timestamp')
-    if milliseconds < 0:
+    # A position just before zero can round to zero milliseconds.
+    if (value.days if isinstance(value, datetime.timedelta) else value) < 0:
         raise ValueError(f'Invalid timestamp {value!r}')
     if milliseconds > _MAX_MILLISECONDS:
         raise ValueError(_OUT_OF_RANGE)
