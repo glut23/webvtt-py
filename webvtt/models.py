@@ -884,7 +884,7 @@ class _Settings:
     def __eq__(self, other: object) -> bool:
         """Compare equality with another object."""
         if not isinstance(other, type(self)):
-            return False
+            return NotImplemented
 
         return self._settings == other._settings
 
@@ -1148,7 +1148,7 @@ class Caption:
     def __eq__(self, other: object) -> bool:
         """Compare equality with another object."""
         if not isinstance(other, type(self)):
-            return False
+            return NotImplemented
 
         return (self.start == other.start and
                 self.end == other.end and
