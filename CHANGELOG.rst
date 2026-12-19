@@ -1,27 +1,31 @@
 History
 =======
 
-Unreleased
-----------
+1.0.0 (19-12-2026)
+------------------
+
+See the upgrade notes at https://webvtt-py.readthedocs.io/en/latest/upgrading.html
+for what to change in code using the library.
 
 Changes that may need updates to the code using the library:
 
-* Removed ``WebVTT.read_buffer`` and its alias ``webvtt.read_buffer``, deprecated in 0.5.0, use ``from_buffer`` instead (#192)
-* Removed the ``file`` argument of ``WebVTT``, deprecated in 0.6.0, set the ``file`` attribute instead (#123, #192)
-* ``Timestamp`` is immutable and compares and hashes by time. Integer fields carry over their ranges, so 75 minutes is 1 hour and 15 minutes. A non-integer field raises ``TypeError``, and a total before zero or after the largest timestamp raises ``MalformedCaptionError``. Invalid assignments to ``Caption.start_time`` and ``end_time`` now raise ``MalformedCaptionError`` as assigning to ``start`` and ``end`` does. The ``repr`` shows the normalized fields as constructor arguments. Timestamps pickled by earlier versions cannot be loaded (#187)
-* Assigning to ``Caption.text`` now displays cue tags and character references literally. The setter no longer issues the 0.9 ``DeprecationWarning`` for ``&``, ``<`` or ``>``. Use ``Caption.raw_text`` to set cue markup (#242)
+* Removed ``WebVTT.read_buffer`` and its alias ``webvtt.read_buffer``, deprecated in 0.5.0, use ``from_buffer`` instead, thanks to `@emirmrkaljevic <https://github.com/emirmrkaljevic>`_ (#192, #239)
+* Removed the ``file`` argument of ``WebVTT``, deprecated in 0.6.0, set the ``file`` attribute instead, thanks to `@emirmrkaljevic <https://github.com/emirmrkaljevic>`_ (#123, #192, #239)
+* ``Timestamp`` is immutable and compares and hashes by time. Integer fields carry over their ranges, so 75 minutes is 1 hour and 15 minutes. A non-integer field raises ``TypeError``, and a total before zero or after the largest timestamp raises ``MalformedCaptionError``. Invalid assignments to ``Caption.start_time`` and ``end_time`` now raise ``MalformedCaptionError`` as assigning to ``start`` and ``end`` does. The ``repr`` shows the normalized fields as constructor arguments. Timestamps pickled by earlier versions cannot be loaded, thanks to `@quetzal-china <https://github.com/quetzal-china>`_ (#187, #266)
+* Assigning to ``Caption.text`` now displays cue tags and character references literally. The setter no longer issues the 0.9 ``DeprecationWarning`` for ``&``, ``<`` or ``>``. Use ``Caption.raw_text`` to set cue markup, thanks to `@gezerui888 <https://github.com/gezerui888>`_ (#242, #264)
 * Removed the modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils``, deprecated in 0.9.0, and ``ParserOutput.from_data``, use the public API of the ``webvtt`` package instead (#191)
 * Made private the class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and ``Region.VALIDATORS``, and the constant ``webvtt.webvtt.DEFAULT_ENCODING``, and removed ``Caption.VOICE_SPAN_PATTERN``, which was not used, as announced in 0.9.0 (#191)
-* Comparing a ``Caption``, ``CueSettings`` or ``Region`` with another type returns ``NotImplemented`` from ``__eq__``, as ``Timestamp``, ``Style`` and ``WebVTT`` do, so the other object's comparison is tried (#191)
+* Comparing a ``Caption``, ``CueSettings`` or ``Region`` with another type returns ``NotImplemented`` from ``__eq__``, as ``Timestamp``, ``Style`` and ``WebVTT`` do, so the other object's comparison is tried, thanks to `@AHMEDSHOEIR <https://github.com/AHMEDSHOEIR>`_ (#191, #274)
 * Added ``__all__`` to every module, so a star import such as ``from webvtt.models import *`` imports only the public names, and one from an internal module imports nothing (#191)
 
 Changes:
 
-* Added a stability policy to the documentation (#243)
-* Count repeated class selectors when choosing the colour of a cue tag for SRT output with ``keep_formatting=True`` (#268)
-* Keep the colour of cue classes with an escaped closing brace when writing SRT with ``keep_formatting=True`` (#270)
-* Reject negative caption times and shift start positions even when they round to zero milliseconds (#273)
-* Read SRT files with blank lines between the first cue index and its timings, as for later cues, instead of raising ``MalformedFileError`` (#272)
+* Added a stability policy to the documentation, thanks to `@dsmolchanov <https://github.com/dsmolchanov>`_ (#243, #267)
+* The command line documentation says when the output keeps the Byte Order Mark or the SRT encoding of the input, which it described two different ways, thanks to `@MurphyforCrystal <https://github.com/MurphyforCrystal>`_ (#265)
+* Count repeated class selectors when choosing the colour of a cue tag for SRT output with ``keep_formatting=True``, thanks to `@yhq777 <https://github.com/yhq777>`_ (#268)
+* Keep the colour of cue classes with an escaped closing brace when writing SRT with ``keep_formatting=True``, thanks to `@shdra06 <https://github.com/shdra06>`_ (#270)
+* Reject negative caption times and shift start positions even when they round to zero milliseconds, thanks to `@shdra06 <https://github.com/shdra06>`_ (#273)
+* Read SRT files with blank lines between the first cue index and its timings, as for later cues, instead of raising ``MalformedFileError``, thanks to `@Chorispora <https://github.com/Chorispora>`_ (#272)
 * ``write_segments`` and ``write_manifest`` of ``webvtt.segmenter`` take the folder as a string or any path object, as ``segment`` does (#191)
 * Read captions from a named pipe, such as ``<(command)`` in bash, which waited for a second writer as the file was opened twice (#191)
 

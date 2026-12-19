@@ -1,6 +1,6 @@
 """Main webvtt package."""
 
-__version__ = '0.9.0'
+__version__ = '1.0.0'
 
 # the public API, see the package reference in the documentation, with
 # __version__ too, which is left out so that a star import does not replace
