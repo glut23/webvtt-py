@@ -12,6 +12,7 @@ Changes that may need updates to the code using the library:
 * Assigning to ``Caption.text`` now displays cue tags and character references literally. The setter no longer issues the 0.9 ``DeprecationWarning`` for ``&``, ``<`` or ``>``. Use ``Caption.raw_text`` to set cue markup (#242)
 * Removed the modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils``, deprecated in 0.9.0, and ``ParserOutput.from_data``, use the public API of the ``webvtt`` package instead (#191)
 * Made private the class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and ``Region.VALIDATORS``, and the constant ``webvtt.webvtt.DEFAULT_ENCODING``, and removed ``Caption.VOICE_SPAN_PATTERN``, which was not used, as announced in 0.9.0 (#191)
+* Comparing a ``Caption``, ``CueSettings`` or ``Region`` with another type returns ``NotImplemented`` from ``__eq__``, as ``Timestamp``, ``Style`` and ``WebVTT`` do, so the other object's comparison is tried (#191)
 
 Changes:
 
