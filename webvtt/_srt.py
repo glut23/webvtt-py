@@ -203,19 +203,14 @@ def is_valid_content(lines: Sequence[str]) -> bool:
     """
     Validate lines of text for valid SRT content.
 
-    The content is valid when it starts with a cue index and the cue
-    timings, after any blank lines. The first cue can have no text.
+    The first two non-blank lines must be a cue index and the cue
+    timings. The first cue can have no text.
 
     :param lines: lines of text
     :returns: true for a valid SRT content
     """
-    start = next((i for i, line in enumerate(lines)
-                  if line.strip(_ASCII_WHITESPACE)), len(lines))
-    return bool(
-        len(lines) >= start + 2 and
-        _is_index(lines[start]) and
-        _TIMINGS_START.match(lines[start + 1])
-    )
+    non_blank = (line for line in lines if line.strip(_ASCII_WHITESPACE))
+    return _is_index_and_timings(next(non_blank, ''), next(non_blank, ''))
 
 
 def _is_cue_start(lines: Sequence[str]) -> bool:

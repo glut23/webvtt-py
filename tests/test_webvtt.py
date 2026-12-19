@@ -3121,6 +3121,25 @@ class TestWebVTT(unittest.TestCase):
 
 class TestParseSRT(unittest.TestCase):
 
+    def test_blank_lines_after_first_index(self):
+        vtt = webvtt.from_string(
+            '1\n\n \t\n00:00:00,500 --> 00:00:01,000\nHello\n\n'
+            '2\n\n00:00:01,000 --> 00:00:02,000\nWorld\n',
+            format='srt'
+            )
+        self.assertEqual([(c.start, c.text) for c in vtt],
+                         [('00:00:00.500', 'Hello'),
+                          ('00:00:01.000', 'World')])
+        self.assertEqual(vtt.parse_issues, [])
+
+    def test_text_after_first_index_is_not_a_blank_line(self):
+        for text in ('Not a timing', '\u00a0'):
+            with self.subTest(text=text), self.assertRaises(MalformedFileError):
+                webvtt.from_string(
+                    f'1\n{text}\n00:00:00,500 --> 00:00:01,000\nHello\n',
+                    format='srt'
+                    )
+
     def test_parse_empty_file(self):
         self.assertRaises(
             webvtt.errors.MalformedFileError,
