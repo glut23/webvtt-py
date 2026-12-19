@@ -10,6 +10,7 @@ import io
 import textwrap
 import warnings
 import tempfile
+import threading
 import shutil
 import pathlib
 
@@ -817,6 +818,43 @@ class TestWebVTT(unittest.TestCase):
                 self.assertEqual(vtt.encoding, encoding)
                 self.assertEqual(vtt.content, content)
 
+    def test_read_file_with_bom(self):
+        # the Byte Order Mark is read before the encoding given
+        content = 'WEBVTT\n\n00:00:00.500 --> 00:00:07.000\nCaption ñ\n'
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td, 'captions.vtt')
+            for encoding in CODEC_BOMS:
+                with self.subTest(encoding=encoding):
+                    path.write_bytes(
+                        CODEC_BOMS[encoding] + content.encode(encoding)
+                        )
+                    vtt = webvtt.read(path, encoding='latin-1')
+
+                    self.assertEqual(vtt[0].text, 'Caption ñ')
+                    self.assertEqual(vtt.encoding, encoding)
+                    self.assertEqual(vtt.file, str(path))
+
+    @unittest.skipUnless(hasattr(os, 'mkfifo'), 'needs named pipes')
+    def test_read_named_pipe(self):
+        # the file is opened once, so a pipe such as <(command) in bash is
+        # read whole, while a second open would wait for another writer
+        content = b'WEBVTT\n\n00:00:00.500 --> 00:00:07.000\nCaption\n'
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, 'captions.vtt')
+            os.mkfifo(path)
+            results = []
+            reader = threading.Thread(
+                target=lambda: results.append(webvtt.read(path)),
+                daemon=True
+                )
+            reader.start()
+            with open(path, 'wb') as f:
+                f.write(content)
+            reader.join(timeout=10)
+
+            self.assertFalse(reader.is_alive(), 'reading the pipe blocked')
+            self.assertEqual([c.text for c in results[0]], ['Caption'])
+
     def test_from_buffer_binary_with_bom_saves_bom(self):
         content = 'WEBVTT\n\n00:00:00.500 --> 00:00:07.000\nCaption ñ\n'
         vtt = webvtt.from_buffer(io.BytesIO(
@@ -956,6 +994,9 @@ class TestWebVTT(unittest.TestCase):
                     path.write_bytes(content)
                     with self.assertRaises(LookupError):
                         read(path, errors='unknown')
+                    # before the file is opened
+                    with self.assertRaises(LookupError):
+                        read(pathlib.Path(td, 'missing'), errors='unknown')
 
         for buffer in (io.BytesIO(vtt), io.StringIO(vtt.decode('utf-8'))):
             with self.subTest(buffer=type(buffer).__name__):

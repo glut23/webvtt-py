@@ -405,23 +405,23 @@ class WebVTT:
         """
         Read captions from a file, keeping its Byte Order Mark.
 
+        The file is read in binary, so `from_buffer` decodes it with the
+        encoding of its Byte Order Mark, if any, which saving keeps.
+
         :param file: the file path
         :param format: the format of the file (vtt, srt or sbv)
         :param encoding: encoding of a file without a Byte Order Mark
         :param errors: how decoding errors are handled
         :param strict: raise an error on blocks that are not valid WebVTT
         :returns: a `WebVTT` instance
+
+        :raises LookupError: if the errors handler is not known, before the
+            file is opened
         """
-        with _utils.FileWrapper.open(
-                file, encoding=encoding, errors=errors
-                ) as fw:
-            instance = cls.from_buffer(fw.file, format=format, strict=strict)
-            if fw.bom_encoding:
-                instance.encoding = fw.bom_encoding
-                instance._has_bom = True
-            elif format == 'srt':
-                instance._srt_encoding = encoding
-            return instance
+        _utils._check_errors(errors)
+        with open(file, 'rb') as f:
+            return cls.from_buffer(f, format=format, strict=strict,
+                                   encoding=encoding, errors=errors)
 
     @classmethod
     def from_string(

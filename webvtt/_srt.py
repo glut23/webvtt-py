@@ -290,7 +290,7 @@ def _iter_split_blocks(
     :param lines: lines of text
     :returns: the line number where each block starts, from 1, and its lines
     """
-    for number, block_lines in _utils._iter_numbered_blocks(
+    for number, block_lines in _utils._iter_blocks_between_blank_lines(
             lines, whitespace=_ASCII_WHITESPACE):
         start = 0
         for i in range(1, len(block_lines) - 1):
