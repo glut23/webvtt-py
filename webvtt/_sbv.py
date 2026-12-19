@@ -1,5 +1,8 @@
 """SBV format module."""
 
+# an internal module, see the package reference
+__all__ = []
+
 import html
 import typing
 import re

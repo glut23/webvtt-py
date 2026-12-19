@@ -13,14 +13,16 @@ Changes that may need updates to the code using the library:
 * Removed the modules ``webvtt.vtt``, ``webvtt.srt``, ``webvtt.sbv`` and ``webvtt.utils``, deprecated in 0.9.0, and ``ParserOutput.from_data``, use the public API of the ``webvtt`` package instead (#191)
 * Made private the class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and ``Region.VALIDATORS``, and the constant ``webvtt.webvtt.DEFAULT_ENCODING``, and removed ``Caption.VOICE_SPAN_PATTERN``, which was not used, as announced in 0.9.0 (#191)
 * Comparing a ``Caption``, ``CueSettings`` or ``Region`` with another type returns ``NotImplemented`` from ``__eq__``, as ``Timestamp``, ``Style`` and ``WebVTT`` do, so the other object's comparison is tried (#191)
+* Added ``__all__`` to every module, so a star import such as ``from webvtt.models import *`` imports only the public names, and one from an internal module imports nothing (#191)
 
 Changes:
 
 * Added a stability policy to the documentation (#243)
 * Count repeated class selectors when choosing the colour of a cue tag for SRT output with ``keep_formatting=True`` (#268)
 * Keep the colour of cue classes with an escaped closing brace when writing SRT with ``keep_formatting=True`` (#270)
-* Reject negative caption times and shift start positions even when they round to zero milliseconds
+* Reject negative caption times and shift start positions even when they round to zero milliseconds (#273)
 * Read SRT files with blank lines between the first cue index and its timings, as for later cues, instead of raising ``MalformedFileError`` (#272)
+* ``write_segments`` and ``write_manifest`` of ``webvtt.segmenter`` take the folder as a string or any path object, as ``segment`` does (#191)
 
 0.9.0 (06-12-2026)
 ------------------

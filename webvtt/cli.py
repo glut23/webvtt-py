@@ -1,5 +1,7 @@
 """CLI module."""
 
+__all__ = ['main']
+
 import argparse
 import codecs
 import errno

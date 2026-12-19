@@ -1,5 +1,8 @@
 """Utils module."""
 
+# an internal module, see the package reference
+__all__ = []
+
 import locale
 import os
 import re
@@ -25,7 +28,7 @@ _BOM_WRITING_CODECS = ('utf-8-sig', 'utf-16', 'utf-32')
 _LINE_TERMINATOR = re.compile(r'\r\n|\r|\n')
 
 # a path to a file or a folder, as a string or a path object such as
-# pathlib.Path
+# pathlib.Path, which public signatures write out in full
 _Path = str | os.PathLike[str]
 
 # the line number where a block of text starts, from 1, and its lines

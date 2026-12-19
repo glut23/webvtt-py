@@ -23,7 +23,9 @@ the module importing it.
 The modules ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and
 ``webvtt._utils`` read and write each format, and are internal: what they
 contain can change in any release, so they are not documented here.
-:mod:`webvtt.cli` is the command line, see :doc:`cli`.
+:mod:`webvtt.cli` is the command line, see :doc:`cli`, and ``webvtt.__main__``
+runs it for ``python -m webvtt``. The ``__all__`` of each module lists its
+public names, and is empty for the internal modules and ``webvtt.__main__``.
 
 webvtt.webvtt
 -------------

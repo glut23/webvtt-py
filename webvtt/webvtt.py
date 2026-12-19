@@ -1,8 +1,11 @@
 """WebVTT module."""
 
+__all__ = ['WebVTT']
+
 import codecs
 import copy
 import datetime
+import fractions
 import os
 import io
 import typing
@@ -20,8 +23,6 @@ from .models import (
     Timestamp,
     ValidationIssue,
     _ASCII_WHITESPACE,
-    _FrameRate,
-    _Position,
     _offset_in_milliseconds,
     _optional_timestamp,
     _retime_captions,
@@ -164,7 +165,7 @@ class WebVTT:
     @classmethod
     def read(
             cls,
-            file: _utils._Path,
+            file: str | os.PathLike[str],
             encoding: str | None = None,
             strict: bool = False,
             errors: str | None = 'strict'
@@ -339,7 +340,7 @@ class WebVTT:
     @classmethod
     def from_srt(
             cls,
-            file: _utils._Path,
+            file: str | os.PathLike[str],
             encoding: str | None = None,
             errors: str | None = 'strict'
             ) -> 'WebVTT':
@@ -367,7 +368,7 @@ class WebVTT:
     @classmethod
     def from_sbv(
             cls,
-            file: _utils._Path,
+            file: str | os.PathLike[str],
             encoding: str | None = None,
             errors: str | None = 'strict'
             ) -> 'WebVTT':
@@ -509,7 +510,7 @@ class WebVTT:
 
     def save(
             self,
-            output: _utils._Path | None = None,
+            output: str | os.PathLike[str] | None = None,
             encoding: str | None = None,
             add_bom: bool | None = None
             ) -> None:
@@ -544,7 +545,7 @@ class WebVTT:
 
     def save_as_srt(
             self,
-            output: _utils._Path | None = None,
+            output: str | os.PathLike[str] | None = None,
             encoding: str | None = None,
             keep_formatting: bool = False,
             add_bom: bool | None = None
@@ -585,7 +586,7 @@ class WebVTT:
 
     def save_as_sbv(
             self,
-            output: _utils._Path | None = None,
+            output: str | os.PathLike[str] | None = None,
             encoding: str | None = None,
             add_bom: bool | None = None
             ) -> None:
@@ -708,8 +709,8 @@ class WebVTT:
 
     def iter_slice(
             self,
-            start: _Position | None = None,
-            end: _Position | None = None,
+            start: str | Timestamp | float | datetime.timedelta | None = None,
+            end: str | Timestamp | float | datetime.timedelta | None = None,
             *,
             overlapping: bool = False,
             clip: bool = False
@@ -755,7 +756,7 @@ class WebVTT:
     def shift(
             self,
             offset: float | datetime.timedelta,
-            start: _Position | None = None,
+            start: str | Timestamp | float | datetime.timedelta | None = None,
             *,
             drop_before_zero: bool = False
             ) -> None:
@@ -804,7 +805,10 @@ class WebVTT:
                     if id(caption) not in dropped
                     ]
 
-    def sync(self, *points: Sequence[_Position]) -> None:
+    def sync(
+            self,
+            *points: Sequence[str | Timestamp | float | datetime.timedelta]
+            ) -> None:
         """
         Synchronize the captions to two or more points.
 
@@ -834,8 +838,8 @@ class WebVTT:
 
     def change_framerate(
             self,
-            from_fps: _FrameRate,
-            to_fps: _FrameRate
+            from_fps: float | fractions.Fraction,
+            to_fps: float | fractions.Fraction
             ) -> None:
         """
         Change the timing of the captions from one frame rate to another.
