@@ -1,5 +1,10 @@
 """Models module."""
 
+__all__ = [
+    'Timestamp', 'Caption', 'CueSettings', 'Region', 'Style', 'ParseIssue',
+    'ValidationIssue', 'escape'
+    ]
+
 import bisect
 import copy
 import datetime
@@ -322,6 +327,7 @@ def _offset_in_milliseconds(
     return _in_milliseconds(offset)
 
 
+# a time in the captions, which public signatures write out in full
 _Position = str | Timestamp | float | datetime.timedelta
 
 
@@ -494,6 +500,7 @@ def _sync_point(point: Sequence[_Position]) -> tuple[int, int]:
             _position_in_milliseconds(point[1]))
 
 
+# a frame rate, which public signatures write out in full
 _FrameRate = float | fractions.Fraction
 
 
@@ -1069,13 +1076,14 @@ def escape(text: str) -> str:
 class Caption:
     """Representation of a caption."""
 
-    def __init__(self,
-                 start: _Position | None = None,
-                 end: _Position | None = None,
-                 text: str | Sequence[str] | None = None,
-                 identifier: str | None = None,
-                 settings: str | CueSettings | None = None
-                 ):
+    def __init__(
+            self,
+            start: str | Timestamp | float | datetime.timedelta | None = None,
+            end: str | Timestamp | float | datetime.timedelta | None = None,
+            text: str | Sequence[str] | None = None,
+            identifier: str | None = None,
+            settings: str | CueSettings | None = None
+            ):
         """
         Initialize.
 
@@ -1106,7 +1114,10 @@ class Caption:
         return self._start_time
 
     @start_time.setter
-    def start_time(self, value: _Position) -> None:
+    def start_time(
+            self,
+            value: str | Timestamp | float | datetime.timedelta
+            ) -> None:
         """
         Set the start time of the caption.
 
@@ -1121,7 +1132,10 @@ class Caption:
         return self._end_time
 
     @end_time.setter
-    def end_time(self, value: _Position) -> None:
+    def end_time(
+            self,
+            value: str | Timestamp | float | datetime.timedelta
+            ) -> None:
         """
         Set the end time of the caption, as `start_time` sets the start.
 
@@ -1164,7 +1178,10 @@ class Caption:
         return str(self.start_time)
 
     @start.setter
-    def start(self, value: _Position) -> None:
+    def start(
+            self,
+            value: str | Timestamp | float | datetime.timedelta
+            ) -> None:
         """
         Set the start time of the caption.
 
@@ -1181,7 +1198,10 @@ class Caption:
         return str(self.end_time)
 
     @end.setter
-    def end(self, value: _Position) -> None:
+    def end(
+            self,
+            value: str | Timestamp | float | datetime.timedelta
+            ) -> None:
         """
         Set the end time of the caption.
 

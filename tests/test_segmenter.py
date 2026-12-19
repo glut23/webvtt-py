@@ -691,6 +691,29 @@ class TestSegmenter(unittest.TestCase):
 
         self.assertEqual(os.listdir(output_folder), [])
 
+    def test_write_segments_and_manifest_take_any_path(self):
+        class FolderPath:
+            def __init__(self, path):
+                self.path = path
+
+            def __fspath__(self):
+                return self.path
+
+        folder = self.temp_dir.name
+        captions = [Caption('00:00:01.000', '00:00:02.000', 'Caption')]
+        for output_folder in (folder, pathlib.Path(folder),
+                              FolderPath(folder)):
+            with self.subTest(output_folder=output_folder):
+                for name in os.listdir(folder):
+                    os.remove(os.path.join(folder, name))
+
+                segmenter.write_segments(output_folder, [captions],
+                                         segmenter.DEFAULT_MPEGTS)
+                segmenter.write_manifest(output_folder, [captions], 10)
+
+                self.assertEqual(sorted(os.listdir(folder)),
+                                 ['fileSequence0.webvtt', 'prog_index.m3u8'])
+
     def test_write_segments_rejected_caption_writes_no_files(self):
         output_folder = pathlib.Path(self.temp_dir.name)
         for index in range(3):

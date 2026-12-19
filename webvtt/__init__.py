@@ -2,17 +2,6 @@
 
 __version__ = '0.9.0'
 
-from .webvtt import WebVTT
-from . import segmenter
-from .models import (  # noqa
-    Caption, CueSettings, ParseIssue, Region, Style, Timestamp,
-    ValidationIssue, escape
-    )
-from .errors import (  # noqa
-    WebVTTError, MalformedFileError, MalformedCaptionError,
-    MalformedRegionError, MissingFilenameError
-    )
-
 # the public API, see the package reference in the documentation, with
 # __version__ too, which is left out so that a star import does not replace
 # the __version__ of the module importing it
@@ -24,6 +13,17 @@ __all__ = [
     'read', 'from_buffer', 'from_string', 'from_srt', 'from_sbv', 'segment',
     'escape'
     ]
+
+from .webvtt import WebVTT
+from . import segmenter
+from .models import (  # noqa
+    Caption, CueSettings, ParseIssue, Region, Style, Timestamp,
+    ValidationIssue, escape
+    )
+from .errors import (  # noqa
+    WebVTTError, MalformedFileError, MalformedCaptionError,
+    MalformedRegionError, MissingFilenameError
+    )
 
 read = WebVTT.read
 from_buffer = WebVTT.from_buffer

@@ -77,6 +77,12 @@ of the ``webvtt`` package, as in the notes for 0.9.0 below. The modules
 ``webvtt._vtt``, ``webvtt._srt``, ``webvtt._sbv`` and ``webvtt._utils`` are
 internal, and can change in any release.
 
+Every module has an ``__all__`` with its public names, so a star import such
+as ``from webvtt.models import *`` imports only those, and one from an
+internal module imports nothing. Import other names from where they are
+defined, as ``re`` from the standard library rather than from
+``webvtt.models``.
+
 The class attributes ``Timestamp.PATTERN``, ``CueSettings.VALIDATORS`` and
 ``Region.VALIDATORS``, and the constant ``webvtt.webvtt.DEFAULT_ENCODING``,
 are private, and ``Caption.VOICE_SPAN_PATTERN`` is removed. A ``VALIDATORS``

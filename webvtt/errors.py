@@ -1,5 +1,10 @@
 """Errors module."""
 
+__all__ = [
+    'WebVTTError', 'MalformedFileError', 'MalformedCaptionError',
+    'MalformedRegionError', 'MissingFilenameError'
+    ]
+
 
 class WebVTTError(Exception):
     """

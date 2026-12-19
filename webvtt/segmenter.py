@@ -1,5 +1,11 @@
 """Segmenter module."""
 
+__all__ = [
+    'segment', 'slice_segments', 'write_segments', 'write_manifest',
+    'DEFAULT_SECONDS', 'DEFAULT_MPEGTS'
+    ]
+
+import datetime
 import os
 import pathlib
 import re
@@ -27,13 +33,13 @@ _EARLIER_OUTPUT_PATTERN = re.compile(
 
 
 def segment(
-        webvtt_path: _utils._Path | WebVTT,
-        output: _utils._Path,
+        webvtt_path: str | os.PathLike[str] | WebVTT,
+        output: str | os.PathLike[str],
         seconds: int = DEFAULT_SECONDS,
         mpegts: int = DEFAULT_MPEGTS,
         *,
         overwrite: bool = False,
-        duration: _Position | None = None
+        duration: str | Timestamp | float | datetime.timedelta | None = None
         ) -> None:
     """
     Segment a WebVTT captions file, or captions already read.
@@ -178,7 +184,7 @@ def slice_segments(
         captions: Sequence[Caption],
         seconds: int,
         *,
-        duration: _Position | None = None
+        duration: str | Timestamp | float | datetime.timedelta | None = None
         ) -> list[list[Caption]]:
     """
     Slice segments of captions based on seconds per segment.
@@ -238,7 +244,7 @@ def slice_segments(
 
 
 def write_segments(
-        output_folder: pathlib.Path,
+        output_folder: str | os.PathLike[str],
         segments: Iterable[Iterable[Caption]],
         mpegts: int,
         styles: Iterable[Style] = (),
@@ -250,7 +256,7 @@ def write_segments(
     Every segment is built and encoded before any is written, so a caption
     or style that cannot be written leaves the files of the folder unchanged.
 
-    :param output_folder: folder where the segment files will be stored
+    :param output_folder: the path to the folder of the segment files
     :param segments: the segments of `Caption` objects
     :param mpegts: value for the MPEG-TS, from 0 to 2**33 - 1
     :param styles: the styles written to every segment
@@ -261,8 +267,8 @@ def write_segments(
     :raises ValueError: if mpegts is out of range, or the text of a caption
         or style could not be read back
     """
-    _utils._write_files(_segment_files(output_folder, segments, mpegts,
-                                       styles, regions))
+    _utils._write_files(_segment_files(pathlib.Path(output_folder), segments,
+                                       mpegts, styles, regions))
 
 
 def _segment_files(
@@ -295,16 +301,16 @@ def _segment_files(
 
 
 def write_manifest(
-        output_folder: pathlib.Path,
+        output_folder: str | os.PathLike[str],
         segments: Iterable[Iterable[Caption]],
         seconds: int,
         *,
-        duration: _Position | None = None
+        duration: str | Timestamp | float | datetime.timedelta | None = None
         ) -> None:
     """
     Write the manifest in the output folder.
 
-    :param output_folder: folder where the manifest will be stored
+    :param output_folder: the path to the folder of the manifest
     :param segments: the segments of `Caption` objects
     :param seconds: the seconds per segment, a whole number above zero
     :param duration: the length of the media, as a timestamp, a number of
@@ -318,7 +324,8 @@ def write_manifest(
         above zero or does not end in the last segment
     """
     content = _manifest_bytes(segments, seconds, duration)
-    _utils._write_files([(output_folder / _MANIFEST_NAME, content)])
+    _utils._write_files([(pathlib.Path(output_folder) / _MANIFEST_NAME,
+                          content)])
 
 
 def _manifest_bytes(segments: Iterable[Iterable[Caption]], seconds: int,
