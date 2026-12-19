@@ -1,6 +1,11 @@
 History
 =======
 
+Unreleased
+----------
+
+* Read SBV cues with spaces or tabs around the comma between the start and end times
+
 1.0.0 (19-12-2026)
 ------------------
 

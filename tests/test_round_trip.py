@@ -71,6 +71,23 @@ class TestRoundTrip(unittest.TestCase):
 
 class TestPlainTextConversions(unittest.TestCase):
 
+    def test_sbv_spaces_around_the_timing_separator(self):
+        for separator in (', ', ' ,', '\t,\t'):
+            with self.subTest(separator=separator):
+                source = (
+                    f'0:00:01.125{separator}0:00:02.250\nfirst\n\n'
+                    f'0:00:02.250{separator}0:00:03.500\nsecond\n'
+                    )
+                vtt = webvtt.from_string(source, format='sbv')
+                self.assertEqual(vtt.parse_issues, [])
+                restored = webvtt.from_string(vtt.to_string('srt'),
+                                              format='srt')
+                self.assertEqual(
+                    [(c.start, c.end, c.text) for c in restored],
+                    [('00:00:01.125', '00:00:02.250', 'first'),
+                     ('00:00:02.250', '00:00:03.500', 'second')]
+                    )
+
     def test_srt_sbv_literal_text_is_encoded_as_cue_text(self):
         for format, header in (
                 ('srt', '1\n00:00:01,000 --> 00:00:02,000\n'),
