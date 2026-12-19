@@ -92,6 +92,16 @@ or check a timestamp string, use ``Timestamp.from_string``, which raises
 are in ``Caption.voice`` and ``Caption.voices``.
 
 
+Comparing captions and settings
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Comparing a ``Caption``, ``CueSettings`` or ``Region`` with an object of
+another type lets that object decide, as ``Timestamp``, ``Style`` and
+``WebVTT`` already did. An instance of a subclass now equals an equal
+instance of the class from either side, and ``caption == unittest.mock.ANY``
+is true. Comparing with an unrelated type, such as a string, is still false.
+
+
 Upgrading to 0.9.0
 ------------------
 
