@@ -910,6 +910,17 @@ class TestVTTModule(unittest.TestCase):
                 strict=True
                 )
 
+    def test_parse_strict_spacing_around_cue_arrow(self):
+        for arrow in ('-->', '--> ', ' -->', '\xa0--> ', ' -->\xa0'):
+            with self.subTest(arrow=arrow):
+                lines = ['WEBVTT', '', f'00:01.000{arrow}00:02.000', 'Hello']
+                self.assertEqual(len(vtt.parse(lines).captions), 1)
+                with self.assertRaises(MalformedCaptionError):
+                    vtt.parse(lines, strict=True)
+
+        lines = ['WEBVTT', '', '00:01.000\t--> \t00:02.000', 'Hello']
+        self.assertEqual(len(vtt.parse(lines, strict=True).captions), 1)
+
     def test_parse_strict_malformed_cue_block(self):
         with self.assertRaises(MalformedCaptionError) as cm:
             vtt.parse(

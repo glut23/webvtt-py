@@ -1276,6 +1276,7 @@ To validate the content, pass ``strict=True`` to ``read``,
 raised instead. Strict parsing also raises the error for:
 
 * timestamps that are not in the WebVTT format
+* cue timings without at least one space or tab on each side of ``-->``
 * cues whose end time is not after the start time
 * cue and region settings that are not known, not valid or repeated
 * blocks after the header that are not a cue, comment, style or region,

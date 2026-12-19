@@ -1,6 +1,11 @@
 History
 =======
 
+Unreleased
+----------
+
+* Strict parsing now requires a space or tab on each side of ``-->`` in WebVTT cue timings
+
 1.0.0 (19-12-2026)
 ------------------
 

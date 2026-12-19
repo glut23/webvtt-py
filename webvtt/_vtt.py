@@ -39,7 +39,8 @@ class WebVTTCueBlock:
         rf'\s*({_TIMESTAMP})\s*-->\s*({_TIMESTAMP})'
         )
     STRICT_CUE_TIMINGS_PATTERN = re.compile(
-        rf'\s*({_STRICT_TIMESTAMP})\s*-->\s*({_STRICT_TIMESTAMP})(?=\s|$)'
+        rf'\s*({_STRICT_TIMESTAMP})[ \t]+-->[ \t]+'
+        rf'({_STRICT_TIMESTAMP})(?=\s|$)'
         )
 
     def __init__(
