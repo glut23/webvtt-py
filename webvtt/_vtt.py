@@ -354,7 +354,7 @@ def parse(
         raise MalformedFileError(f'line 1: Invalid header {lines[0]!r}')
 
     output = parse_items(lines, strict)
-    _, header = next(_iter_blocks_of_lines(lines))
+    _, header = next(_iter_blocks_between_empty_lines(lines))
     output.header_text, output.metadata = _parse_header(header)
     return output
 
@@ -369,7 +369,7 @@ def is_valid_content(lines: Sequence[str]) -> bool:
     return bool(lines and lines[0].startswith('WEBVTT'))
 
 
-def _iter_blocks_of_lines(
+def _iter_blocks_between_empty_lines(
         lines: Iterable[str],
         strict: bool = False
         ) -> Generator[_NumberedBlock, None, None]:
@@ -377,8 +377,9 @@ def _iter_blocks_of_lines(
     Iterate blocks of text following the WebVTT parsing rules.
 
     A block ends at an empty line, so lines containing only whitespace are
-    part of the block. A line containing "-->" that cannot be the cue
-    timings line of the current block starts a new block.
+    part of the block, unlike in SRT and SBV, see
+    `_utils._iter_blocks_between_blank_lines`. A line containing "-->" that
+    cannot be the cue timings line of the current block starts a new block.
 
     :param lines: lines of text
     :param strict: raise an error when a block is not ended by an empty line
@@ -487,7 +488,7 @@ def parse_items(
     issues: list[ParseIssue] = []
     seen_cue = False
 
-    blocks = _iter_blocks_of_lines(lines, strict)
+    blocks = _iter_blocks_between_empty_lines(lines, strict)
     for index, (number, block_lines) in enumerate(blocks):
         try:
             if _is_header(index, block_lines, strict):
@@ -863,7 +864,9 @@ def to_str(
         footer_comments: Iterable[str],
         header_text: str = '',
         metadata: Iterable[str] = (),
-        regions: Iterable[Region] = ()
+        regions: Iterable[Region] = (),
+        *,
+        item_comments: bool = True
         ) -> str:
     """
     Convert captions to a string with webvtt format.
@@ -875,31 +878,9 @@ def to_str(
     :param header_text: the text following "WEBVTT" in the first line
     :param metadata: the metadata lines of the header
     :param regions: the iterable of `Region` objects
-    :returns: String of the content in WebVTT format.
-
-    :raises ValueError: if the header text or metadata are not valid, or
-        the text of a caption, style or comment could not be read back
-    """
-    return _to_str(captions, styles, header_comments, footer_comments,
-                   header_text, metadata, regions
-                   )
-
-
-def _to_str(
-        captions: Iterable[Caption],
-        styles: Iterable[Style],
-        header_comments: Iterable[str],
-        footer_comments: Iterable[str],
-        header_text: str = '',
-        metadata: Iterable[str] = (),
-        regions: Iterable[Region] = (),
-        item_comments: bool = True
-        ) -> str:
-    """
-    Convert captions to a string with webvtt format, as `to_str`.
-
     :param item_comments: write the comments of the captions, styles and
         regions, false to leave them out as in the segments for HLS
+    :returns: String of the content in WebVTT format.
 
     :raises ValueError: if the header text or metadata are not valid, or
         the text of a caption, style or comment could not be read back

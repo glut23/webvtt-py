@@ -66,82 +66,6 @@ def _check_errors(errors: str | None) -> None:
         codecs.lookup_error(errors)
 
 
-class FileWrapper:
-    """File handling functionality with built-in support for Byte OrderMark."""
-
-    def __init__(
-            self,
-            file_path: _Path,
-            mode: str | None = None,
-            encoding: str | None = None,
-            errors: str | None = None
-            ):
-        """
-        Initialize.
-
-        :param file_path: path to the file
-        :param mode: mode in which the file is opened
-        :param encoding: name of the encoding used to decode the file
-        :param errors: how decoding errors are handled, as in open()
-
-        :raises LookupError: if the error handler is not known
-        """
-        _check_errors(errors)
-        self.file_path = file_path
-        self.mode = mode or 'r'
-        self.errors = errors
-        self.bom_encoding = self.detect_bom_encoding(file_path)
-        self.encoding = (self.bom_encoding or
-                         encoding or
-                         'utf-8'
-                         )
-
-    @classmethod
-    def open(
-            cls,
-            file_path: _Path,
-            mode: str | None = None,
-            encoding: str | None = None,
-            errors: str | None = None
-            ) -> 'FileWrapper':
-        """
-        Open a file.
-
-        :param file_path: path to the file
-        :param mode: mode in which the file is opened
-        :param encoding: name of the encoding used to decode the file
-        :param errors: how decoding errors are handled, as in open()
-        """
-        return cls(file_path, mode, encoding, errors)
-
-    def __enter__(self) -> 'FileWrapper':
-        """Enter context."""
-        self.file = open(
-            file=self.file_path,
-            mode=self.mode,
-            encoding=self.encoding,
-            errors=self.errors
-            )
-        if self.bom_encoding:
-            self.file.seek(len(CODEC_BOMS[self.bom_encoding]))
-        return self
-
-    def __exit__(self, *exc_info: object) -> None:
-        """Exit context."""
-        self.file.close()
-
-    @staticmethod
-    def detect_bom_encoding(file_path: _Path) -> str | None:
-        """
-        Detect the encoding of a file based on the presence of the BOM.
-
-        :param file_path: path to the file
-        :returns: the encoding if BOM is found or None.
-        """
-        with open(file_path, mode='rb') as f:
-            return _bom_encoding(f.read(4))
-
-
 def _bom_encoding(data: bytes) -> str | None:
     """
     Return the encoding of the BOM at the start of the data.
@@ -254,25 +178,17 @@ def _write_files(files: Iterable[tuple[_Path, bytes]]) -> None:
             target.write_bytes(data)
 
 
-def iter_blocks_of_lines(
-        lines: Iterable[str]
-        ) -> Generator[list[str], None, None]:
-    """
-    Iterate blocks of text.
-
-    :param lines: lines of text.
-    """
-    for _, block in _iter_numbered_blocks(lines):
-        yield block
-
-
-def _iter_numbered_blocks(
+def _iter_blocks_between_blank_lines(
         lines: Iterable[str],
         *,
-        whitespace: str | None = None
+        whitespace: str | None
         ) -> Generator[_NumberedBlock, None, None]:
     """
     Iterate blocks of text with the line number where each one starts.
+
+    A blank line, empty or with only whitespace, ends a block, as in SRT
+    and SBV. WebVTT blocks only end at an empty line, see
+    `_vtt._iter_blocks_between_empty_lines`.
 
     :param lines: lines of text.
     :param whitespace: characters that make a blank line, or None for

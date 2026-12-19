@@ -285,11 +285,11 @@ def _segment_files(
     metadata = [f'X-TIMESTAMP-MAP=MPEGTS:{mpegts},LOCAL:00:00:00.000']
 
     contents = [
-        _vtt._to_str(segment, styles, [], [],
-                     metadata=metadata,
-                     regions=regions,
-                     item_comments=False
-                     )
+        _vtt.to_str(segment, styles, [], [],
+                    metadata=metadata,
+                    regions=regions,
+                    item_comments=False
+                    )
         for segment in segments
         ]
 

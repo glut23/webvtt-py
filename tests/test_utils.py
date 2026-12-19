@@ -7,37 +7,13 @@ import tempfile
 from unittest import mock
 
 from webvtt._utils import (
-    FileWrapper,
-    CODEC_BOMS,
-    iter_blocks_of_lines,
-    _iter_numbered_blocks,
+    _iter_blocks_between_blank_lines,
     _split_lines,
     _write_text_file
     )
 
-from .helpers import named_temporary_file
-
 
 class TestUtils(unittest.TestCase):
-
-    def test_open_file(self):
-        with named_temporary_file('w') as f:
-            f.write('Hello test!')
-            f.flush()
-            with FileWrapper.open(f.name) as fw:
-                self.assertEqual(fw.file.read(), 'Hello test!')
-                self.assertEqual(fw.file.encoding, 'utf-8')
-
-    def test_open_file_with_bom(self):
-        for encoding, bom in CODEC_BOMS.items():
-            with named_temporary_file('wb') as f:
-                f.write(bom)
-                f.write('Hello test'.encode(encoding))
-                f.flush()
-
-                with FileWrapper.open(f.name) as fw:
-                    self.assertEqual(fw.file.read(), 'Hello test')
-                    self.assertEqual(fw.file.encoding, encoding)
 
     def test_write_text_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -237,15 +213,7 @@ class TestUtils(unittest.TestCase):
 
                     self.assertEqual(path.read_text(), 'old')
 
-    def test_iter_blocks_of_lines(self):
-        self.assertListEqual(
-            list(iter_blocks_of_lines(
-                ['', 'block 1', 'line 2', ' ', '', 'block 2', '']
-                )),
-            [['block 1', 'line 2'], ['block 2']]
-            )
-
-    def test_iter_numbered_blocks(self):
+    def test_iter_blocks_between_blank_lines(self):
         for lines, blocks in (
                 ([], []),
                 (['', ' '], []),
@@ -256,18 +224,20 @@ class TestUtils(unittest.TestCase):
                 ):
             with self.subTest(lines=lines):
                 self.assertListEqual(
-                    list(_iter_numbered_blocks(lines)),
+                    list(_iter_blocks_between_blank_lines(
+                        lines, whitespace=' \t\n\f\r')),
                     blocks
                     )
 
-    def test_iter_numbered_blocks_accepts_ascii_whitespace(self):
+    def test_blocks_between_blank_lines_of_ascii_whitespace(self):
         lines = ['first', '\xa0', 'second', ' \t', 'last']
-        unicode_blocks = [(1, ['first']), (3, ['second']), (5, ['last'])]
-        self.assertEqual(list(_iter_numbered_blocks(lines)), unicode_blocks)
-        self.assertEqual(list(_iter_numbered_blocks(lines, whitespace=None)),
-                         unicode_blocks)
         self.assertEqual(
-            list(_iter_numbered_blocks(lines, whitespace=' \t\n\f\r')),
+            list(_iter_blocks_between_blank_lines(lines, whitespace=None)),
+            [(1, ['first']), (3, ['second']), (5, ['last'])]
+            )
+        self.assertEqual(
+            list(_iter_blocks_between_blank_lines(
+                lines, whitespace=' \t\n\f\r')),
             [(1, ['first', '\xa0', 'second']), (5, ['last'])]
             )
 

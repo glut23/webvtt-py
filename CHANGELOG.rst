@@ -23,6 +23,7 @@ Changes:
 * Reject negative caption times and shift start positions even when they round to zero milliseconds (#273)
 * Read SRT files with blank lines between the first cue index and its timings, as for later cues, instead of raising ``MalformedFileError`` (#272)
 * ``write_segments`` and ``write_manifest`` of ``webvtt.segmenter`` take the folder as a string or any path object, as ``segment`` does (#191)
+* Read captions from a named pipe, such as ``<(command)`` in bash, which waited for a second writer as the file was opened twice (#191)
 
 0.9.0 (06-12-2026)
 ------------------
