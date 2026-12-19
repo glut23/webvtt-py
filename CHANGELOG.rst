@@ -19,6 +19,7 @@ Changes:
 * Added a stability policy to the documentation (#243)
 * Count repeated class selectors when choosing the colour of a cue tag for SRT output with ``keep_formatting=True`` (#268)
 * Keep the colour of cue classes with an escaped closing brace when writing SRT with ``keep_formatting=True`` (#270)
+* Reject negative caption times and shift start positions even when they round to zero milliseconds
 
 0.9.0 (06-12-2026)
 ------------------
