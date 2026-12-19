@@ -187,6 +187,7 @@ class TestTimestamp(unittest.TestCase):
                 self.assertFalse(timestamp == other)
                 self.assertTrue(timestamp != other)
         self.assertNotIn(None, [timestamp])
+        self.assertEqual(timestamp, unittest.mock.ANY)
 
     def test_ordering_other_types(self):
         timestamp = Timestamp(seconds=1)
@@ -785,6 +786,7 @@ class TestCaption(unittest.TestCase):
     def test_invalid_times_of_other_types(self):
         for value in (-1, -0.5, float('nan'), float('inf'), True, False,
                       10 ** 20, datetime.timedelta(seconds=-1),
+                      -0.0004, datetime.timedelta(microseconds=-1),
                       b'00:00:01.000', [1]):
             with self.subTest(value=value):
                 with self.assertRaises(MalformedCaptionError):
@@ -865,6 +867,17 @@ class TestCaption(unittest.TestCase):
                 identifier='A test caption'
                 ) == 1234
             )
+
+    def test_equality_subclass_and_other_types(self):
+        class MyCaption(Caption):
+            pass
+
+        caption = Caption('00:00:01.000', '00:00:02.000', 'Hello')
+        other = MyCaption('00:00:01.000', '00:00:02.000', 'Hello')
+        self.assertEqual(caption, other)
+        self.assertEqual(other, caption)
+        self.assertEqual(caption, unittest.mock.ANY)
+        self.assertNotEqual(other, [])
 
     def test_repr(self):
         caption = Caption(
@@ -1956,6 +1969,15 @@ class TestCueSettings(unittest.TestCase):
             )
         self.assertNotEqual(CueSettings.from_string('line:0'), 'line:0')
 
+    def test_equality_subclass_and_other_types(self):
+        class MyCueSettings(CueSettings):
+            pass
+
+        self.assertEqual(CueSettings(line='0'), MyCueSettings(line='0'))
+        self.assertEqual(MyCueSettings(line='0'), CueSettings(line='0'))
+        self.assertEqual(CueSettings(line='0'), unittest.mock.ANY)
+        self.assertNotEqual(MyCueSettings(line='0'), [])
+
     def test_repr(self):
         self.assertEqual(
             repr(CueSettings.from_string('line:0 align:start')),
@@ -2138,6 +2160,15 @@ class TestRegion(unittest.TestCase):
             Region.from_string('id:fred'),
             CueSettings.from_string('id:fred')
             )
+
+    def test_equality_subclass_and_other_types(self):
+        class MyRegion(Region):
+            pass
+
+        self.assertEqual(Region(id='fred'), MyRegion(id='fred'))
+        self.assertEqual(MyRegion(id='fred'), Region(id='fred'))
+        self.assertEqual(Region(id='fred'), unittest.mock.ANY)
+        self.assertNotEqual(MyRegion(id='fred'), [])
 
     def test_repr(self):
         self.assertEqual(

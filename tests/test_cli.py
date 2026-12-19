@@ -745,7 +745,7 @@ class CLIShiftTestCase(CLICommandTestCase):
                     )
 
     def test_shift_invalid_start(self):
-        for start in ('1:2', '-5', 'x', 'nan', 'inf', '1e300'):
+        for start in ('1:2', '-5', '-0.0004', 'x', 'nan', 'inf', '1e300'):
             with self.subTest(start=start):
                 self.assert_usage_error(
                     ['shift', self.vtt_file, '1', '--start', start],
