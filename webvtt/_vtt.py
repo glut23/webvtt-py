@@ -39,8 +39,10 @@ class WebVTTCueBlock:
         rf'\s*({_TIMESTAMP})\s*-->\s*({_TIMESTAMP})'
         )
     STRICT_CUE_TIMINGS_PATTERN = re.compile(
-        rf'\s*({_STRICT_TIMESTAMP})[ \t]+-->[ \t]+'
-        rf'({_STRICT_TIMESTAMP})(?=\s|$)'
+        rf'\s*({_STRICT_TIMESTAMP})\s*-->\s*({_STRICT_TIMESTAMP})(?=\s|$)'
+        )
+    STRICT_CUE_SPACING_PATTERN = re.compile(
+        rf'\s*{_STRICT_TIMESTAMP}[ \t]+-->[ \t]+{_STRICT_TIMESTAMP}'
         )
 
     def __init__(
@@ -814,10 +816,18 @@ def _parse_cue(
         if strict:
             raise
         return None
-    if strict and caption.end_time <= caption.start_time:
-        raise MalformedCaptionError(
-            f'Cue end time is not after the start time {lines!r}'
-            )
+    if strict:
+        # Check spacing after parsing the timestamps so an invalid timestamp
+        # still explains why a cue was skipped in non-strict mode.
+        timings = lines[0] if cue_block.identifier is None else lines[1]
+        if not WebVTTCueBlock.STRICT_CUE_SPACING_PATTERN.match(timings):
+            raise MalformedCaptionError(
+                "Cue timings need a space or tab on each side of '-->'"
+                )
+        if caption.end_time <= caption.start_time:
+            raise MalformedCaptionError(
+                f'Cue end time is not after the start time {lines!r}'
+                )
     return caption
 
 

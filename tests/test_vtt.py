@@ -915,11 +915,22 @@ class TestVTTModule(unittest.TestCase):
             with self.subTest(arrow=arrow):
                 lines = ['WEBVTT', '', f'00:01.000{arrow}00:02.000', 'Hello']
                 self.assertEqual(len(vtt.parse(lines).captions), 1)
-                with self.assertRaises(MalformedCaptionError):
+                with self.assertRaises(MalformedCaptionError) as cm:
                     vtt.parse(lines, strict=True)
+                self.assertEqual(
+                    str(cm.exception),
+                    "line 3: Cue timings need a space or tab on each side "
+                    "of '-->'"
+                    )
 
-        lines = ['WEBVTT', '', '00:01.000\t--> \t00:02.000', 'Hello']
+        lines = ['WEBVTT', '', 'id', '00:01.000\t--> \t00:02.000', 'Hello']
         self.assertEqual(len(vtt.parse(lines, strict=True).captions), 1)
+
+    def test_parse_invalid_timestamp_before_arrow_spacing(self):
+        output = vtt.parse(['WEBVTT', '', '00:01.000-->00:99.000', 'Hi'])
+        self.assertEqual(
+            output.issues[0].message, "Invalid timestamp '00:99.000'"
+            )
 
     def test_parse_strict_malformed_cue_block(self):
         with self.assertRaises(MalformedCaptionError) as cm:
