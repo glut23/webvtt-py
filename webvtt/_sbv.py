@@ -20,7 +20,7 @@ class SBVCueBlock:
     """Representation of a cue timing block."""
 
     CUE_TIMINGS_PATTERN = re.compile(
-        r'\s*([0-9]+:[0-9]{1,2}:[0-9]{1,2}\.[0-9]{3}),'
+        r'\s*([0-9]+:[0-9]{1,2}:[0-9]{1,2}\.[0-9]{3})[ \t]*,[ \t]*'
         r'([0-9]+:[0-9]{1,2}:[0-9]{1,2}\.[0-9]{3})'
         )
 
