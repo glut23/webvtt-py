@@ -758,7 +758,8 @@ class WebVTT:
             offset: float | datetime.timedelta,
             start: str | Timestamp | float | datetime.timedelta | None = None,
             *,
-            drop_before_zero: bool = False
+            drop_before_zero: bool = False,
+            retime_tags: bool = False
             ) -> None:
         """
         Shift the start and end time of the captions.
@@ -777,10 +778,13 @@ class WebVTT:
         :param drop_before_zero: remove from ``captions`` the shifted
             captions that end at or before zero. A caption that starts
             before zero but ends after it is kept, starting at zero
+        :param retime_tags: also shift WebVTT timestamp tags in the cue
+            text of the shifted captions that are kept
 
         :raises TypeError: if the offset is not a number or a ``timedelta``
         :raises ValueError: if the offset is not finite, or would move a
-            time after the largest timestamp, leaving the captions unchanged
+            time after the largest timestamp, or retimed tags would not
+            increase strictly inside a caption, leaving all unchanged
         :raises MalformedCaptionError: if the start time is not valid
         """
         offset_ms = _offset_in_milliseconds(offset)
@@ -789,7 +793,8 @@ class WebVTT:
             return milliseconds + offset_ms
 
         captions = list(self.iter_slice(start=start))
-        _retime_captions(captions, mapping)
+        _retime_captions(captions, mapping, retime_tags=retime_tags,
+                         drop_before_zero=drop_before_zero)
 
         if drop_before_zero:
             # by identity, as other captions can be equal to a dropped one
@@ -807,7 +812,8 @@ class WebVTT:
 
     def sync(
             self,
-            *points: Sequence[str | Timestamp | float | datetime.timedelta]
+            *points: Sequence[str | Timestamp | float | datetime.timedelta],
+            retime_tags: bool = False
             ) -> None:
         """
         Synchronize the captions to two or more points.
@@ -822,6 +828,8 @@ class WebVTT:
 
         :param points: ``(from, to)`` pairs, each time a timestamp string, a
             `Timestamp`, a number of seconds or a ``timedelta``
+        :param retime_tags: also synchronize WebVTT timestamp tags in the
+            cue text, each according to its own time
 
         :raises MalformedCaptionError: if a timestamp string is not valid
         :raises TypeError: if a point is not a pair of supported values
@@ -829,17 +837,20 @@ class WebVTT:
             have the same ``from`` time, the ``to`` times are not in the
             same order as the ``from`` times, a time is not finite, is
             before zero or is after the largest timestamp, or a caption
-            would be moved after the largest timestamp, leaving the captions
-            unchanged
+            would be moved after the largest timestamp, or retimed tags
+            would not increase strictly inside a caption. The captions
+            are left unchanged on error
         """
         mapping = _sync_mapping(points)
 
-        _retime_captions(self.captions, mapping)
+        _retime_captions(self.captions, mapping, retime_tags=retime_tags)
 
     def change_framerate(
             self,
             from_fps: float | fractions.Fraction,
-            to_fps: float | fractions.Fraction
+            to_fps: float | fractions.Fraction,
+            *,
+            retime_tags: bool = False
             ) -> None:
         """
         Change the timing of the captions from one frame rate to another.
@@ -856,15 +867,18 @@ class WebVTT:
             or a ``fractions.Fraction``
         :param to_fps: the frame rate of the video, a number or a
             ``fractions.Fraction``
+        :param retime_tags: also change the timing of WebVTT timestamp
+            tags in the cue text
 
         :raises TypeError: if a frame rate is not a number
         :raises ValueError: if a frame rate is not finite or not above zero,
-            or a caption would be moved after the largest timestamp, leaving
-            the captions unchanged
+            a caption would be moved after the largest timestamp, or
+            retimed tags would not increase strictly inside a caption.
+            The captions are left unchanged on error
         """
         mapping = _framerate_mapping(from_fps, to_fps)
 
-        _retime_captions(self.captions, mapping)
+        _retime_captions(self.captions, mapping, retime_tags=retime_tags)
 
     def sort(self) -> None:
         """

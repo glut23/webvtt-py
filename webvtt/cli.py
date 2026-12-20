@@ -191,6 +191,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         )
     sync_command.set_defaults(run=_sync)
 
+    for command in (shift_command, sync_command):
+        command.add_argument(
+            '--retime-tags',
+            action='store_true',
+            help=('also adjust WebVTT timestamp tags in cue text; fail if '
+                  'they would not increase strictly inside a caption')
+            )
+
     validate_command = commands.add_parser(
         'validate',
         help='check captions for problems',
@@ -357,7 +365,8 @@ def _shift(args: argparse.Namespace) -> None:
     """Run the shift command."""
     vtt = _read(args)
     vtt.shift(args.offset, start=args.start,
-              drop_before_zero=args.drop_before_zero)
+              drop_before_zero=args.drop_before_zero,
+              retime_tags=args.retime_tags)
     _write(vtt, args.output, _edited_format(args), keep_formatting=True)
 
 
@@ -365,9 +374,9 @@ def _sync(args: argparse.Namespace) -> None:
     """Run the sync command."""
     vtt = _read(args)
     if args.points:
-        vtt.sync(*args.points)
+        vtt.sync(*args.points, retime_tags=args.retime_tags)
     else:
-        vtt.change_framerate(*args.fps)
+        vtt.change_framerate(*args.fps, retime_tags=args.retime_tags)
     _write(vtt, args.output, _edited_format(args), keep_formatting=True)
 
 

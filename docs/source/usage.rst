@@ -544,6 +544,34 @@ when the difference grows along the video.
 Synchronizing is also available from the command line, see :doc:`cli`.
 
 
+Timestamp tags in the cue text
+------------------------------
+
+By default ``shift``, ``sync`` and ``change_framerate`` adjust just
+the start and end of each caption. A WebVTT timestamp tag in the text,
+such as ``<00:02.000>`` marking a word, is also a time on the media
+timeline. Use ``retime_tags=True`` to move these tags with the captions:
+
+.. code-block:: python
+
+    from webvtt import Caption
+
+    caption = Caption(1, 3, 'One <00:02.000>two')
+    caption.shift(2, retime_tags=True)
+    print(caption.raw_text)  # One <00:04.000>two
+
+Each tag is mapped separately, even when a caption spans two parts of
+a synchronization with different speeds. Only complete timestamp tags
+with full fields (``[hh:]mm:ss.mmm``) are retimed. Escaped text such as
+``&lt;00:02.000&gt;`` stays as written. Hours are added if needed.
+
+In each caption being retimed, the resulting tags have to increase
+strictly between its start and end. If shifting before zero or rounding
+would make two times coincide, the operation raises ``ValueError`` and
+leaves all captions unchanged. Tags in captions being removed with
+``drop_before_zero=True`` are skipped.
+
+
 Timestamps
 ----------
 

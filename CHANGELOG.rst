@@ -1,6 +1,11 @@
 History
 =======
 
+Unreleased
+----------
+
+* Also adjust WebVTT timestamp tags in the cue text with ``retime_tags=True`` in ``shift``, ``sync`` and ``change_framerate``, or ``--retime-tags`` in the shift and sync commands
+
 1.0.0 (19-12-2026)
 ------------------
 

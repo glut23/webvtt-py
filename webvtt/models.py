@@ -1270,7 +1270,12 @@ class Caption:
         """
         return copy.deepcopy(self)
 
-    def shift(self, offset: float | datetime.timedelta) -> None:
+    def shift(
+            self,
+            offset: float | datetime.timedelta,
+            *,
+            retime_tags: bool = False
+            ) -> None:
         """
         Shift the start and end time of the caption.
 
@@ -1280,13 +1285,17 @@ class Caption:
 
         :param offset: a number of seconds or a ``timedelta``, negative
             values move the caption earlier
+        :param retime_tags: also shift WebVTT timestamp tags in the cue text
 
         :raises TypeError: if the offset is not a number or a ``timedelta``
         :raises ValueError: if the offset is not finite, or would move a
-            time after the largest timestamp, leaving the caption unchanged
+            time after the largest timestamp, or retimed timestamp tags
+            would not increase strictly inside the caption. The caption
+            is left unchanged on error
         """
         offset_ms = _offset_in_milliseconds(offset)
-        _retime_captions([self], lambda milliseconds: milliseconds + offset_ms)
+        _retime_captions([self], lambda ms: ms + offset_ms,
+                         retime_tags=retime_tags)
 
     def _retimed(
             self,
@@ -1404,9 +1413,52 @@ def _caption_lines(
     return lines
 
 
+# Cue timestamps require full fields, unlike Timestamp.from_string.
+_CUE_TIMESTAMP = re.compile(
+    r'(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}'
+    )
+
+
+def _retimed_text(
+        caption: Caption,
+        mapping: Callable[[int], int],
+        start: Timestamp,
+        end: Timestamp
+        ) -> str | None:
+    """Map whole timestamp tags, returning the new text only if changed."""
+    original = caption.raw_text
+    if '<' not in original:
+        return None
+
+    previous = start.in_milliseconds()
+    parts = []
+    for token, is_tag in _scan_cue_text(original):
+        if is_tag and _CUE_TIMESTAMP.fullmatch(token):
+            time = mapping(Timestamp.from_string(token).in_milliseconds())
+            if not previous < time < end.in_milliseconds():
+                raise ValueError(
+                    f'Timestamp tag <{token}> would not increase strictly '
+                    f'inside the caption {start} --> {end}'
+                    )
+            previous = time
+            timestamp = Timestamp._from_milliseconds(time)
+            # Keep the hour width and omit hours only where still possible.
+            if len(token) == len('00:00.000') and not timestamp.hours:
+                token = str(timestamp)[3:]
+            else:
+                token = str(timestamp).zfill(len(token))
+        parts.append(f'<{token}>' if is_tag else token)
+
+    updated = ''.join(parts)
+    return updated if updated != original else None
+
+
 def _retime_captions(
         captions: Iterable[Caption],
-        mapping: Callable[[int], int]
+        mapping: Callable[[int], int],
+        *,
+        retime_tags: bool,
+        drop_before_zero: bool = False
         ) -> None:
     """
     Change the start and end time of the captions with a mapping.
@@ -1418,12 +1470,28 @@ def _retime_captions(
     :param mapping: the function mapping a time in milliseconds to the new
         time in milliseconds
 
+    :param retime_tags: also map timestamp tags in the text
+    :param drop_before_zero: skip tags in captions about to be removed
+
     :raises ValueError: if a time is mapped after the largest timestamp
+        or tags would not increase strictly inside a caption
     """
     captions = list(captions)
     times = [caption._retimed(mapping) for caption in captions]
+    edits = []
+    if retime_tags:
+        for caption, (start, end) in zip(captions, times):
+            if drop_before_zero and not end.in_milliseconds():
+                continue
+            text = _retimed_text(caption, mapping, start, end)
+            if text is not None:
+                edits.append((caption, text))
+
     for caption, (start_time, end_time) in zip(captions, times):
         caption.start_time, caption.end_time = start_time, end_time
+    for caption, text in edits:
+        # Preserve any trailing empty lines too.
+        caption.lines = text.split('\n')
 
 
 # the separators of the fields of an SRT or SBV timing
