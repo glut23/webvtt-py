@@ -4,6 +4,7 @@ History
 Unreleased
 ----------
 
+* Keep SRT comparisons like ``a<b`` before a formatting tag
 * Strict parsing now requires a space or tab on each side of ``-->`` in WebVTT cue timings
 * Read SBV cues with spaces or tabs around the comma between the start and end times
 

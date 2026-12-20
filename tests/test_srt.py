@@ -1073,6 +1073,12 @@ class TestReadMarkup(unittest.TestCase):
 
     def test_literal_less_than_does_not_swallow_supported_tags(self):
         for text, raw_text, plain_text, coloured in (
+                ('<i>If a<b then swap.</i>', '<i>If a&lt;b then swap.</i>',
+                 'If a<b then swap.', False),
+                ('When i<b use\n<font color="red">left</font>',
+                 'When i&lt;b use\n<c.color-red>left</c>',
+                 'When i<b use\nleft', True),
+                ('<b title="a<b">bold</b>', '<b>bold</b>', 'bold', False),
                 ('2 < 3 <b>bold</b>', '2 &lt; 3 <b>bold</b>',
                  '2 < 3 bold', False),
                 ('<font color=red>2 < 3</font>',

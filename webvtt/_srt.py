@@ -77,9 +77,11 @@ class _ColourRule(typing.NamedTuple):
 _SRT_TAGS = {'b', 'i', 'u'}
 
 # Only supported SRT markup starts a tag. A literal '<' before a real
-# tag must not consume that tag's closing '>'.
+# tag must not consume that tag's closing '>'. Even a name as in 'a<b '
+# can be text if another '<' comes first. Allow '<' in quoted attributes.
 _SRT_TAG_START = re.compile(
-    rf'<(?:(?:b|i|u|font)(?=[{_ASCII_WHITESPACE}>])|'
+    rf'<(?:(?:b|i|u|font)(?=[{_ASCII_WHITESPACE}>])'
+    rf'''(?=[^<>]*(?:>|=[{_ASCII_WHITESPACE}]*["']))|'''
     rf'/[{_ASCII_WHITESPACE}]*(?:b|i|u|font)[{_ASCII_WHITESPACE}]*(?=>))',
     re.IGNORECASE | re.ASCII
     )
