@@ -1076,6 +1076,15 @@ class CLIValidateTestCase(CLICommandTestCase):
     def test_validate_valid(self):
         self.assertEqual(self.validate(self.CAPTIONS), ('', 0))
 
+    def test_validate_missing_spaces_around_cue_arrow(self):
+        output, status = self.validate('WEBVTT\n\n00:01.000-->00:02.000\nHi\n')
+        self.assertEqual(status, 1)
+        self.assertIn(
+            "line 3: error: Cue timings need a space or tab on each side "
+            "of '-->'",
+            output
+            )
+
     def test_validate_errors(self):
         path = os.path.join(self.temp_dir.name, 'errors.vtt')
         output, status = self.validate(
