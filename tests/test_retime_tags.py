@@ -69,6 +69,37 @@ class RetimeTagsTestCase(unittest.TestCase):
         self.assertEqual(vtt.captions, [kept])
         self.assertEqual(kept.raw_text, 'C<00:00.500>D')
 
+    def test_shift_trims_tags_at_or_before_zero(self):
+        vtt = WebVTT(captions=[
+            Caption(1, 5, 'A<00:02.000>B<00:02.500><b>C</b><00:02.501>D'),
+            Caption(6, 8, 'E<00:07.000>F')
+            ])
+        vtt.shift(-2.5, drop_before_zero=True, retime_tags=True)
+        self.assertEqual(vtt.captions, [
+            Caption(0, 2.5, 'AB<b>C</b><00:00.001>D'),
+            Caption(3.5, 5.5, 'E<00:04.500>F')
+            ])
+
+    def test_invalid_input_tag_reports_original_caption(self):
+        for raw in ('<00:01.000>A', 'A<00:03.000>B', 'A<00:03.001>B',
+                    'A<00:02.000>B<00:01.500>C', 'A<00:02.000>B<00:02.000>C'):
+            with self.subTest(raw=raw):
+                c = Caption(1, 3, raw)
+                with self.assertRaises(ValueError) as cm:
+                    c.shift(1, retime_tags=True)
+                self.assertIn('invalid in the input caption '
+                              '00:00:01.000 --> 00:00:03.000',
+                              str(cm.exception))
+                self.assertEqual(c, Caption(1, 3, raw))
+
+    def test_trim_checks_input_order_before_dropping_tags(self):
+        vtt = WebVTT(captions=[Caption(1, 5, 'A<00:02.000>B'),
+                               Caption(1, 5, '<00:02.000>A<00:01.500>B')])
+        original = vtt.content
+        with self.assertRaisesRegex(ValueError, 'invalid in the input'):
+            vtt.shift(-2.5, drop_before_zero=True, retime_tags=True)
+        self.assertEqual(vtt.content, original)
+
     def test_shared_caption_retimed_only_once(self):
         c = Caption(1, 3, 'A<00:02.000>B')
         WebVTT(captions=[c, c]).shift(2, retime_tags=True)

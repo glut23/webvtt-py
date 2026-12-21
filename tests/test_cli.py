@@ -838,6 +838,15 @@ class CLIStdinTestCase(CLICommandTestCase):
                     self.run_cli([arg.format(self.vtt_file) for arg in argv])
                     )
 
+    def test_shift_drops_a_line_of_trimmed_timestamp_tags(self):
+        self.assertEqual(
+            self.run_cli_stdin(
+                ['shift', '-', '-2.5', '--drop-before-zero', '--retime-tags'],
+                b'WEBVTT\n\n00:01.000 --> 00:05.000\nA\n<00:02.000>\nB\n'
+                ),
+            'WEBVTT\n\n00:00:00.000 --> 00:00:02.500\nA\nB\n'
+            )
+
     def test_segment_from_stdin(self):
         from_file = os.path.join(self.temp_dir.name, 'from_file')
         from_stdin = os.path.join(self.temp_dir.name, 'from_stdin')

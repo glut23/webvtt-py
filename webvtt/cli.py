@@ -144,7 +144,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         '--drop-before-zero',
         action='store_true',
         help=('remove the captions that end at or before 00:00:00.000 after '
-              'shifting them, as they are never shown')
+              'shifting them; with --retime-tags, also remove timestamp '
+              'tags shifted to or before zero')
         )
     shift_command.set_defaults(run=_shift)
 
@@ -195,8 +196,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         command.add_argument(
             '--retime-tags',
             action='store_true',
-            help=('also adjust WebVTT timestamp tags in cue text; fail if '
-                  'they would not increase strictly inside a caption')
+            help=('also adjust WebVTT timestamp tags in cue text; tags must '
+                  'increase strictly inside a caption before and after '
+                  'retiming')
             )
 
     validate_command = commands.add_parser(

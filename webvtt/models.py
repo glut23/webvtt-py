@@ -1289,9 +1289,9 @@ class Caption:
 
         :raises TypeError: if the offset is not a number or a ``timedelta``
         :raises ValueError: if the offset is not finite, or would move a
-            time after the largest timestamp, or retimed timestamp tags
-            would not increase strictly inside the caption. The caption
-            is left unchanged on error
+            time after the largest timestamp, or timestamp tags do not
+            increase strictly inside the caption before or after retiming.
+            The caption is left unchanged on error
         """
         offset_ms = _offset_in_milliseconds(offset)
         _retime_captions([self], lambda ms: ms + offset_ms,
@@ -1419,38 +1419,64 @@ _CUE_TIMESTAMP = re.compile(
     )
 
 
-def _retimed_text(
+def _format_timestamp_tag(time: int, width: int) -> str:
+    """Keep the hour width and omit hours only where still possible."""
+    timestamp = Timestamp._from_milliseconds(time)
+    if width == len('00:00.000') and not timestamp.hours:
+        return str(timestamp)[3:]
+    return str(timestamp).zfill(width)
+
+
+def _retimed_lines(
         caption: Caption,
         mapping: Callable[[int], int],
         start: Timestamp,
-        end: Timestamp
-        ) -> str | None:
-    """Map whole timestamp tags, returning the new text only if changed."""
+        end: Timestamp,
+        *,
+        drop_before_zero: bool
+        ) -> list[str] | None:
+    """Map whole timestamp tags, returning new lines only if changed."""
     original = caption.raw_text
     if '<' not in original:
         return None
 
+    previous_input = caption.start_in_milliseconds
     previous = start.in_milliseconds()
     parts = []
     for token, is_tag in _scan_cue_text(original):
-        if is_tag and _CUE_TIMESTAMP.fullmatch(token):
-            time = mapping(Timestamp.from_string(token).in_milliseconds())
+        if not is_tag:
+            parts.append(token)
+            continue
+        if _CUE_TIMESTAMP.fullmatch(token):
+            input_time = Timestamp.from_string(token).in_milliseconds()
+            if not previous_input < input_time < caption.end_in_milliseconds:
+                raise ValueError(
+                    f'Timestamp tag <{token}> is invalid in the input caption '
+                    f'{caption.start} --> {caption.end}: tags must increase '
+                    'strictly between the start and end'
+                    )
+            previous_input = input_time
+            time = mapping(input_time)
+            if drop_before_zero and time <= 0:
+                continue
             if not previous < time < end.in_milliseconds():
                 raise ValueError(
                     f'Timestamp tag <{token}> would not increase strictly '
                     f'inside the caption {start} --> {end}'
                     )
             previous = time
-            timestamp = Timestamp._from_milliseconds(time)
-            # Keep the hour width and omit hours only where still possible.
-            if len(token) == len('00:00.000') and not timestamp.hours:
-                token = str(timestamp)[3:]
-            else:
-                token = str(timestamp).zfill(len(token))
-        parts.append(f'<{token}>' if is_tag else token)
+            token = _format_timestamp_tag(time, len(token))
+        parts.append(f'<{token}>')
 
-    updated = ''.join(parts)
-    return updated if updated != original else None
+    return _changed_lines(original, ''.join(parts))
+
+
+def _changed_lines(original: str, updated: str) -> list[str] | None:
+    """Omit lines emptied by dropping tags, as they would end the cue."""
+    if original == updated:
+        return None
+    pairs = zip(original.split('\n'), updated.split('\n'))
+    return [line for old, line in pairs if line or not old]
 
 
 def _retime_captions(
@@ -1471,7 +1497,8 @@ def _retime_captions(
         time in milliseconds
 
     :param retime_tags: also map timestamp tags in the text
-    :param drop_before_zero: skip tags in captions about to be removed
+    :param drop_before_zero: skip removed captions and drop timestamp
+        tags shifted to or before zero in the ones that are kept
 
     :raises ValueError: if a time is mapped after the largest timestamp
         or tags would not increase strictly inside a caption
@@ -1483,15 +1510,15 @@ def _retime_captions(
         for caption, (start, end) in zip(captions, times):
             if drop_before_zero and not end.in_milliseconds():
                 continue
-            text = _retimed_text(caption, mapping, start, end)
-            if text is not None:
-                edits.append((caption, text))
+            lines = _retimed_lines(caption, mapping, start, end,
+                                   drop_before_zero=drop_before_zero)
+            if lines is not None:
+                edits.append((caption, lines))
 
     for caption, (start_time, end_time) in zip(captions, times):
         caption.start_time, caption.end_time = start_time, end_time
-    for caption, text in edits:
-        # Preserve any trailing empty lines too.
-        caption.lines = text.split('\n')
+    for caption, lines in edits:
+        caption.lines = lines
 
 
 # the separators of the fields of an SRT or SBV timing

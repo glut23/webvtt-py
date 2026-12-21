@@ -565,11 +565,16 @@ a synchronization with different speeds. Only complete timestamp tags
 with full fields (``[hh:]mm:ss.mmm``) are retimed. Escaped text such as
 ``&lt;00:02.000&gt;`` stays as written. Hours are added if needed.
 
-In each caption being retimed, the resulting tags have to increase
-strictly between its start and end. If shifting before zero or rounding
-would make two times coincide, the operation raises ``ValueError`` and
-leaves all captions unchanged. Tags in captions being removed with
-``drop_before_zero=True`` are skipped.
+When trimming with ``shift`` and ``drop_before_zero=True``, tags in
+removed captions are skipped. In a caption that crosses zero, tags
+shifted to or before zero are removed, keeping the words. For example,
+shifting ``A<00:02.000>B<00:04.000>C`` back by 2.5 seconds in a caption
+from 1 to 5 seconds gives ``AB<00:01.500>C``.
+
+In each caption being retimed, tags must increase strictly between its
+start and end, both before and after retiming. If a tag is already
+invalid in the input, or if retiming would make two times coincide,
+the operation raises ``ValueError`` and leaves all captions unchanged.
 
 
 Timestamps

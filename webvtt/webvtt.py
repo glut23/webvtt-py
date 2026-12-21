@@ -779,12 +779,15 @@ class WebVTT:
             captions that end at or before zero. A caption that starts
             before zero but ends after it is kept, starting at zero
         :param retime_tags: also shift WebVTT timestamp tags in the cue
-            text of the shifted captions that are kept
+            text of the shifted captions that are kept. With
+            ``drop_before_zero``, remove tags shifted to or before zero,
+            keeping the words
 
         :raises TypeError: if the offset is not a number or a ``timedelta``
         :raises ValueError: if the offset is not finite, or would move a
-            time after the largest timestamp, or retimed tags would not
-            increase strictly inside a caption, leaving all unchanged
+            time after the largest timestamp, or timestamp tags do not
+            increase strictly inside a caption before or after retiming.
+            All captions are left unchanged on error
         :raises MalformedCaptionError: if the start time is not valid
         """
         offset_ms = _offset_in_milliseconds(offset)
@@ -837,9 +840,9 @@ class WebVTT:
             have the same ``from`` time, the ``to`` times are not in the
             same order as the ``from`` times, a time is not finite, is
             before zero or is after the largest timestamp, or a caption
-            would be moved after the largest timestamp, or retimed tags
-            would not increase strictly inside a caption. The captions
-            are left unchanged on error
+            would be moved after the largest timestamp, or timestamp tags
+            do not increase strictly inside a caption before or after
+            retiming. The captions are left unchanged on error
         """
         mapping = _sync_mapping(points)
 
@@ -873,8 +876,8 @@ class WebVTT:
         :raises TypeError: if a frame rate is not a number
         :raises ValueError: if a frame rate is not finite or not above zero,
             a caption would be moved after the largest timestamp, or
-            retimed tags would not increase strictly inside a caption.
-            The captions are left unchanged on error
+            timestamp tags do not increase strictly inside a caption before
+            or after retiming. The captions are left unchanged on error
         """
         mapping = _framerate_mapping(from_fps, to_fps)
 

@@ -201,9 +201,10 @@ Shift options
 
 ``--retime-tags``
     Also shift WebVTT timestamp tags in the caption text, such as
-    ``<00:02.000>``. If the new times do not increase strictly between
-    the caption start and end, stop before writing the output. Tags of
-    captions removed with ``--drop-before-zero`` are skipped.
+    ``<00:02.000>``. With ``--drop-before-zero``, skip removed captions
+    and remove tags shifted to or before zero, keeping the words.
+    If the tags do not increase strictly between the caption start and
+    end before or after shifting, stop before writing the output.
 
 Sync options
 ~~~~~~~~~~~~
@@ -228,7 +229,8 @@ Sync options
 
 ``--retime-tags``
     Also synchronize WebVTT timestamp tags in the caption text. As with
-    ``shift``, their new times must increase strictly inside each caption.
+    ``shift``, the tags must increase strictly inside each caption before
+    and after retiming.
 
 Convert options
 ~~~~~~~~~~~~~~~

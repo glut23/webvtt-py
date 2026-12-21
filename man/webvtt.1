@@ -226,9 +226,10 @@ kept with \fB00:00:00.000 \-\-> 00:00:00.000\fP timings.
 .TP
 .B \fB\-\-retime\-tags\fP
 Also shift WebVTT timestamp tags in the caption text, such as
-\fB<00:02.000>\fP\&. If the new times do not increase strictly between
-the caption start and end, stop before writing the output. Tags of
-captions removed with \fB\-\-drop\-before\-zero\fP are skipped.
+\fB<00:02.000>\fP\&. With \fB\-\-drop\-before\-zero\fP, skip removed captions
+and remove tags shifted to or before zero, keeping the words.
+If the tags do not increase strictly between the caption start and
+end before or after shifting, stop before writing the output.
 .UNINDENT
 .SS Sync options
 .INDENT 0.0
@@ -253,7 +254,8 @@ Default: standard output.
 .TP
 .B \fB\-\-retime\-tags\fP
 Also synchronize WebVTT timestamp tags in the caption text. As with
-\fBshift\fP, their new times must increase strictly inside each caption.
+\fBshift\fP, the tags must increase strictly inside each caption before
+and after retiming.
 .UNINDENT
 .SS Convert options
 .INDENT 0.0
