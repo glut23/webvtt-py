@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "WEBVTT" "1" "Dec 19, 2026" "1.0.0" "webvtt-py"
+.TH "WEBVTT" "1" "Dec 20, 2026" "1.0.0" "webvtt-py"
 .SH NAME
 webvtt \- segment, shift, sync, validate and convert WebVTT, SRT and SBV captions
 .SH SYNOPSIS
@@ -39,9 +39,9 @@ webvtt \- segment, shift, sync, validate and convert WebVTT, SRT and SBV caption
 webvtt segment PATH \-o OUTPUT [\-d NUMBER] [\-m NUMBER] [\-\-duration TIME]
                [\-\-overwrite] [INPUT OPTIONS]
 webvtt shift PATH OFFSET [\-o OUTPUT] [\-s TIME] [\-\-drop\-before\-zero]
-             [INPUT OPTIONS]
+             [\-\-retime\-tags] [INPUT OPTIONS]
 webvtt sync PATH (\-p FROM TO \-p FROM TO ... | \-\-fps FROM TO) [\-o OUTPUT]
-            [INPUT OPTIONS]
+            [\-\-retime\-tags] [INPUT OPTIONS]
 webvtt validate PATH [INPUT OPTIONS]
 webvtt convert PATH [\-o OUTPUT] [\-t FORMAT] [\-\-keep\-formatting]
                [INPUT OPTIONS]
@@ -223,6 +223,13 @@ Remove the shifted captions that end at or before \fB00:00:00.000\fP, as
 they are never shown. A caption that starts before zero but ends after
 it is kept, starting at \fB00:00:00.000\fP\&. Without it, those captions are
 kept with \fB00:00:00.000 \-\-> 00:00:00.000\fP timings.
+.TP
+.B \fB\-\-retime\-tags\fP
+Also shift WebVTT timestamp tags in the caption text, such as
+\fB<00:02.000>\fP\&. With \fB\-\-drop\-before\-zero\fP, skip removed captions
+and remove tags shifted to or before zero, keeping the words.
+If the tags do not increase strictly between the caption start and
+end before or after shifting, stop before writing the output.
 .UNINDENT
 .SS Sync options
 .INDENT 0.0
@@ -244,6 +251,11 @@ rate. Times are multiplied by \fBFROM / TO\fP\&. Cannot be used with
 .B \fB\-o OUTPUT\fP, \fB\-\-output OUTPUT\fP
 File where the synchronized captions are written, as with \fBshift\fP\&.
 Default: standard output.
+.TP
+.B \fB\-\-retime\-tags\fP
+Also synchronize WebVTT timestamp tags in the caption text. As with
+\fBshift\fP, the tags must increase strictly inside each caption before
+and after retiming.
 .UNINDENT
 .SS Convert options
 .INDENT 0.0

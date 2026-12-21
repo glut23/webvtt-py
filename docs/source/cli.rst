@@ -12,9 +12,9 @@ Synopsis
     webvtt segment PATH -o OUTPUT [-d NUMBER] [-m NUMBER] [--duration TIME]
                    [--overwrite] [INPUT OPTIONS]
     webvtt shift PATH OFFSET [-o OUTPUT] [-s TIME] [--drop-before-zero]
-                 [INPUT OPTIONS]
+                 [--retime-tags] [INPUT OPTIONS]
     webvtt sync PATH (-p FROM TO -p FROM TO ... | --fps FROM TO) [-o OUTPUT]
-                [INPUT OPTIONS]
+                [--retime-tags] [INPUT OPTIONS]
     webvtt validate PATH [INPUT OPTIONS]
     webvtt convert PATH [-o OUTPUT] [-t FORMAT] [--keep-formatting]
                    [INPUT OPTIONS]
@@ -199,6 +199,13 @@ Shift options
     it is kept, starting at ``00:00:00.000``. Without it, those captions are
     kept with ``00:00:00.000 --> 00:00:00.000`` timings.
 
+``--retime-tags``
+    Also shift WebVTT timestamp tags in the caption text, such as
+    ``<00:02.000>``. With ``--drop-before-zero``, skip removed captions
+    and remove tags shifted to or before zero, keeping the words.
+    If the tags do not increase strictly between the caption start and
+    end before or after shifting, stop before writing the output.
+
 Sync options
 ~~~~~~~~~~~~
 
@@ -219,6 +226,11 @@ Sync options
 ``-o OUTPUT``, ``--output OUTPUT``
     File where the synchronized captions are written, as with ``shift``.
     Default: standard output.
+
+``--retime-tags``
+    Also synchronize WebVTT timestamp tags in the caption text. As with
+    ``shift``, the tags must increase strictly inside each caption before
+    and after retiming.
 
 Convert options
 ~~~~~~~~~~~~~~~

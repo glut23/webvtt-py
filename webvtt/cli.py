@@ -144,7 +144,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         '--drop-before-zero',
         action='store_true',
         help=('remove the captions that end at or before 00:00:00.000 after '
-              'shifting them, as they are never shown')
+              'shifting them; with --retime-tags, also remove timestamp '
+              'tags shifted to or before zero')
         )
     shift_command.set_defaults(run=_shift)
 
@@ -190,6 +191,15 @@ def main(argv: Sequence[str] | None = None) -> None:
               'format of its extension, or else of the input')
         )
     sync_command.set_defaults(run=_sync)
+
+    for command in (shift_command, sync_command):
+        command.add_argument(
+            '--retime-tags',
+            action='store_true',
+            help=('also adjust WebVTT timestamp tags in cue text; tags must '
+                  'increase strictly inside a caption before and after '
+                  'retiming')
+            )
 
     validate_command = commands.add_parser(
         'validate',
@@ -357,7 +367,8 @@ def _shift(args: argparse.Namespace) -> None:
     """Run the shift command."""
     vtt = _read(args)
     vtt.shift(args.offset, start=args.start,
-              drop_before_zero=args.drop_before_zero)
+              drop_before_zero=args.drop_before_zero,
+              retime_tags=args.retime_tags)
     _write(vtt, args.output, _edited_format(args), keep_formatting=True)
 
 
@@ -365,9 +376,9 @@ def _sync(args: argparse.Namespace) -> None:
     """Run the sync command."""
     vtt = _read(args)
     if args.points:
-        vtt.sync(*args.points)
+        vtt.sync(*args.points, retime_tags=args.retime_tags)
     else:
-        vtt.change_framerate(*args.fps)
+        vtt.change_framerate(*args.fps, retime_tags=args.retime_tags)
     _write(vtt, args.output, _edited_format(args), keep_formatting=True)
 
 
