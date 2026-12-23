@@ -837,9 +837,10 @@ is read, as in ``::cue(.loud)``, ``::cue(.loud.red)``, ``::cue(c.loud)`` or
 character that WebVTT allows, written with CSS escapes where CSS needs them,
 as in ``::cue(.c\+1)`` for ``<c.c+1>``. Other selectors, such as ``::cue``,
 ``::cue(#id)``, ``::cue([voice="Esme"])`` or ``::cue(c > b)``, are not read.
-When more than one rule matches a cue tag, the rule with the most classes
-applies, then one with a tag name, and then the one that comes last in the
-styles, as in CSS.
+When more than one rule matches a cue tag, ``!important`` declarations
+take precedence. Among rules of the same importance, the rule with the most
+classes applies, then one with a tag name, then the one that comes last in
+the styles, as in CSS.
 SRT and SBV output write resolved text. With ``keep_formatting``, the text
 between the retained tags is resolved once as well: ``&amp;lt;`` becomes
 literal ``&lt;``, while ``&lt;`` becomes ``<``.

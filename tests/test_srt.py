@@ -3,6 +3,7 @@ import unittest
 import io
 import textwrap
 
+from webvtt import WebVTT
 from webvtt import _srt as srt
 from webvtt.errors import MalformedFileError
 from webvtt.models import Caption, Style
@@ -926,6 +927,30 @@ class TestCueColours(unittest.TestCase):
 
         self.assertEqual(self.colours(styles),
                          [(None, {'title'}, (1, 0, 1), 'red')])
+
+    def test_export_applies_important_colour_first(self):
+        for style, expected in (
+                ('::cue(.title) { color: red !important; color: blue; }',
+                 'red'),
+                ('::cue(.title) { color: red ! IMPORTANT; } '
+                 '::cue(c.title.accent) { color: blue; }', 'red'),
+                ('::cue(c.title.accent) { color: blue !important; } '
+                 '::cue(.title) { color: red !important; }', 'blue'),
+                ('::cue(.title) { color: red !important; } '
+                 '::cue(.title) { color: blue !important; }', 'blue'),
+                ('::cue(.title) { color: red !important; '
+                 'color: blue !important; color: green; }', 'blue')):
+            with self.subTest(style=style):
+                vtt = WebVTT.from_string(
+                    'WEBVTT\n\nSTYLE\n' + style +
+                    '\n\n00:00:01.000 --> 00:00:02.000\n'
+                    '<c.title.accent>Title</c>\n'
+                    )
+                self.assertEqual(
+                    vtt.to_string('srt', keep_formatting=True),
+                    '1\n00:00:01,000 --> 00:00:02,000\n'
+                    f'<font color="{expected}">Title</font>\n'
+                    )
 
     def test_cue_colours_ignores_values_not_valid_in_font_tag(self):
         styles = [
