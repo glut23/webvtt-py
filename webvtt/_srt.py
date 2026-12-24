@@ -71,6 +71,7 @@ class _ColourRule(typing.NamedTuple):
     # largest of which applies
     priority: tuple[int, int, int]
     colour: str
+    important: bool
 
 
 # the cue tags that SRT players support
@@ -596,23 +597,26 @@ def _strip_css_comments(css: str) -> str:
     return ''.join(parts)
 
 
-def _css_colour(declarations: str) -> str | None:
+def _css_colour(declarations: str) -> tuple[str, bool] | None:
     """
     Return the colour in the declarations of a CSS rule.
 
-    The last ``color`` declaration applies. ``!important`` is removed, and
-    a value that cannot be written in a ``font`` tag is ignored.
+    The last ``color`` declaration of the highest importance applies.
+    A value that cannot be written in a ``font`` tag is ignored.
 
     :param declarations: the declarations of the rule
-    :returns: the colour, or None when the rule has no colour
+    :returns: the colour and whether it is important, or None
     """
-    colour = None
+    colour: tuple[str, bool] | None = None
     for declaration in declarations.split(';'):
         name, _, value = declaration.partition(':')
-        value = value.partition('!')[0].strip()
+        value, _, annotation = value.partition('!')
+        value = value.strip()
+        important = annotation.strip().lower() == 'important'
         if (name.strip().lower() == 'color' and value and
-                not any(char in value for char in '"<>')):
-            colour = value
+                not any(char in value for char in '"<>') and
+                (colour is None or important >= colour[1])):
+            colour = value, important
     return colour
 
 
@@ -631,12 +635,14 @@ def _cue_colours(styles: Iterable[Style]) -> list[_ColourRule]:
     for style in styles:
         for rule in _CSS_RULES.findall(_strip_css_comments(style.text)):
             selectors, _, declarations = rule.rpartition('{')
-            colour = _css_colour(declarations)
-            if colour is None:
+            declaration = _css_colour(declarations)
+            if declaration is None:
                 continue
+            colour, important = declaration
             position += 1
             for selector in _CSS_SELECTORS.findall(selectors):
-                colour_rule = _colour_rule(selector.strip(), position, colour)
+                colour_rule = _colour_rule(selector.strip(), position,
+                                           colour, important)
                 if colour_rule is not None:
                     rules.append(colour_rule)
     return rules
@@ -645,7 +651,8 @@ def _cue_colours(styles: Iterable[Style]) -> list[_ColourRule]:
 def _colour_rule(
         selector: str,
         position: int,
-        colour: str
+        colour: str,
+        important: bool
         ) -> _ColourRule | None:
     """
     Return the colour rule of a ``::cue()`` selector.
@@ -653,6 +660,7 @@ def _colour_rule(
     :param selector: the selector
     :param position: the position of the rule in the styles
     :param colour: the colour of the rule
+    :param important: whether the colour is marked as important
     :returns: the colour rule, or None for a selector that is not read
     """
     match = _CUE_SELECTOR.fullmatch(selector)
@@ -665,7 +673,8 @@ def _colour_rule(
         )
     # repeated classes count for specificity, even if they match only once
     priority = (len(class_selectors), int(name is not None), position)
-    return _ColourRule(name and name.lower(), class_names, priority, colour)
+    return _ColourRule(name and name.lower(), class_names, priority, colour,
+                       important)
 
 
 def _css_unescape(identifier: str) -> str:
@@ -697,8 +706,8 @@ def _tag_colour(
     :param name: the tag name
     :param classes: the classes of the tag
     :param colours: the colour rules of the styles
-    :returns: the colour of the matching rule with the largest specificity,
-        the last one of them, or None when no rule matches
+    :returns: the colour of the matching rule with the highest importance
+        and specificity, the last one of them, or None when none matches
     """
     tag_classes = set(classes)
     matches = [
@@ -707,7 +716,8 @@ def _tag_colour(
         ]
     if not matches:
         return None
-    return max(matches, key=operator.attrgetter('priority')).colour
+    priority = operator.attrgetter('important', 'priority')
+    return max(matches, key=priority).colour
 
 
 def _srt_tags(
