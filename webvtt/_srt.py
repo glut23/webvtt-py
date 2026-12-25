@@ -442,8 +442,9 @@ def _convert_fonts(
     Convert supported SRT tags and escape literal text as cue text.
 
     Font colours become cue classes, and bold, italic and underline tags
-    keep their meaning. Other tags and character references are literal
-    text, so their ampersands and angle brackets are escaped.
+    keep their meaning, also when they overlap, see `_OpenSRTTags`. Other
+    tags and character references are literal text, so their ampersands and
+    angle brackets are escaped.
 
     :param text: the text, with tags read across line breaks
     :param classes: the classes of the colours, which new colours are
@@ -451,40 +452,107 @@ def _convert_fonts(
     :returns: the text in WebVTT cue syntax
     """
     output = []
-    # whether each open font tag became a c tag
-    open_fonts: list[bool] = []
+    open_tags = _OpenSRTTags(classes)
     for token in _iter_cue_text_tokens(text, tag_start=_SRT_TAG_START):
         if isinstance(token, str):
+            output.append(open_tags.reopen())
             output.append(html.escape(token, quote=False))
-        elif token.name.lower() == 'font':
-            output.append(_convert_font(token, open_fonts, classes))
+        elif token.kind == 'end':
+            output.append(open_tags.close(token.name.lower()))
         else:
-            slash = '/' if token.kind == 'end' else ''
-            output.append(f'<{slash}{token.name.lower()}>')
+            output.append(open_tags.open(token))
     return ''.join(output)
 
 
-def _convert_font(
-        tag: _CueTag,
-        open_fonts: list[bool],
-        classes: dict[str, str]
-        ) -> str:
+class _OpenSRTTags:
     """
-    Convert a font start or end tag to a c tag with a class.
+    The open tags of an SRT text, with the cue tags they are converted to.
 
-    :param tag: the font tag
-    :param open_fonts: whether each open font tag became a c tag, which is
-        updated with the tag
-    :param classes: the classes of the colours, which a new colour is
-        added to
-    :returns: the c tag, or an empty string for a font tag without a
-        colour and its end tag
+    SRT players apply each tag on its own, so ``<b><i>x</b> y</i> z`` has
+    ``y`` in italics and ``z`` without formatting. WebVTT ignores an end tag
+    that is not of the last open tag, which would leave the ``b`` tag open
+    until the end of the cue. So the tags opened after the one that ends are
+    closed with it, and opened again before the text that follows, as in
+    ``<b><i>x</i></b><i> y</i> z``.
     """
-    if tag.kind == 'start':
-        class_name = _colour_class(tag.annotation, classes)
-        open_fonts.append(class_name is not None)
-        return '' if class_name is None else f'<c.{class_name}>'
-    return '</c>' if open_fonts and open_fonts.pop() else ''
+
+    def __init__(self, classes: dict[str, str]) -> None:
+        """
+        Initialize, with no tag open.
+
+        :param classes: the classes of the colours, which new colours are
+            added to
+        """
+        self._classes = classes
+        # the name of each tag, with its cue start and end tags, which are
+        # empty for a font tag without a colour
+        self._tags: list[tuple[str, str, str]] = []
+        self._counts: dict[str, int] = {}
+        # the position of the first tag to open again, if any
+        self._reopen_from = 0
+
+    def open(self, tag: _CueTag) -> str:
+        """
+        Open a tag.
+
+        :param tag: the start tag
+        :returns: the cue start tags, or an empty string for a font tag
+            without a colour or a tag inside another one with its name
+        """
+        name = tag.name.lower()
+        self._counts[name] = self._counts.get(name, 0) + 1
+        if name == 'font':
+            class_name = _colour_class(tag.annotation, self._classes)
+            start, end = (('', '') if class_name is None
+                          else (f'<c.{class_name}>', '</c>'))
+        elif self._counts[name] > 1:
+            # it changes nothing, and with a single one of them the tags to
+            # open again take linear time
+            return ''
+        else:
+            start, end = f'<{name}>', f'</{name}>'
+
+        reopened = self.reopen()
+        self._tags.append((name, start, end))
+        self._reopen_from = len(self._tags)
+        return reopened + start
+
+    def close(self, name: str) -> str:
+        """
+        Close the last open tag with a name.
+
+        :param name: the name of the end tag
+        :returns: the cue end tags, which are empty when the end tag changes
+            nothing. An end tag of a tag that is not open is kept, except
+            for font tags, as WebVTT ignores it
+        """
+        count = self._counts.get(name, 0)
+        if not count:
+            return '' if name == 'font' else f'</{name}>'
+        self._counts[name] = count - 1
+        if count > 1 and name != 'font':
+            return ''
+
+        index = len(self._tags) - 1
+        while self._tags[index][0] != name:
+            index -= 1
+        end_tags = [end for _, _, end in self._tags[index:self._reopen_from]]
+        if self._tags.pop(index)[1]:
+            self._reopen_from = min(self._reopen_from, index)
+            return ''.join(reversed(end_tags))
+        # a font tag without a colour has nothing to close
+        self._reopen_from -= index < self._reopen_from
+        return ''
+
+    def reopen(self) -> str:
+        """
+        Open again the tags closed with one opened before them.
+
+        :returns: the cue start tags, empty when there are none
+        """
+        start_tags = [start for _, start, _ in self._tags[self._reopen_from:]]
+        self._reopen_from = len(self._tags)
+        return ''.join(start_tags)
 
 
 def _colour_class(
