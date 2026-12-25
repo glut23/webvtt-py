@@ -4,6 +4,7 @@ History
 Unreleased
 ----------
 
+* Remove obsolete HLS segments with mixed-case filenames when overwriting an earlier run
 * Preserve CSS ``!important`` cue colours when writing SRT with ``keep_formatting=True``
 * Keep SRT comparisons like ``a<b`` before a formatting tag
 * Strict parsing now requires a space or tab on each side of ``-->`` in WebVTT cue timings

@@ -24,7 +24,9 @@ DEFAULT_SECONDS = 10  # default number of seconds per segment
 _MAX_MPEGTS = 2 ** 33 - 1
 
 _MANIFEST_NAME = 'prog_index.m3u8'
-_SEGMENT_NAME_PATTERN = re.compile(r'fileSequence(0|[1-9][0-9]*)\.webvtt')
+_SEGMENT_NAME_PATTERN = re.compile(
+    r'fileSequence(0|[1-9][0-9]*)\.webvtt', re.IGNORECASE | re.ASCII
+    )
 # ignoring case, as on case-insensitive file systems these are the names
 # that would be written over
 _EARLIER_OUTPUT_PATTERN = re.compile(
