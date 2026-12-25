@@ -408,7 +408,7 @@ def _path_format(path: str) -> str | None:
 
 def _validate(args: argparse.Namespace) -> None:
     """Run the validate command, exiting with status 1 if there are errors."""
-    read = _reader(args)
+    read = _reader(args, cache=args.input_format == 'vtt')
     name = _input_name(args.file)
     vtt = read(False)
     issues = vtt.validate()
@@ -437,23 +437,28 @@ def _validate(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
-def _reader(args: argparse.Namespace) -> Callable[[bool], WebVTT]:
+def _reader(args: argparse.Namespace, *,
+            cache: bool = False) -> Callable[[bool], WebVTT]:
     """
     Return a function reading the captions of the input, strict or not.
 
-    The input is read in its format and encoding. Standard input is read
-    once, as it cannot be read again, and the function reads its content
-    each time. Strict parsing is only for WebVTT.
+    The input is read in its format and encoding. Standard input or a
+    cached path is read once, then the same content can be parsed again.
+    Strict parsing is only for WebVTT.
     """
     path, format, encoding = args.file, args.input_format, args.encoding
-    if path != _STDIN:
+    if path != _STDIN and not cache:
         if format == 'srt':
             return lambda strict: WebVTT.from_srt(path, encoding)
         if format == 'sbv':
             return lambda strict: WebVTT.from_sbv(path, encoding)
         return lambda strict: WebVTT.read(path, encoding, strict)
 
-    data = _stdin().read()
+    if path == _STDIN:
+        data = _stdin().read()
+    else:
+        with open(path, 'rb') as source:
+            data = source.read()
     return lambda strict: WebVTT.from_buffer(
         io.BytesIO(data) if isinstance(data, bytes) else io.StringIO(data),
         format=format,
