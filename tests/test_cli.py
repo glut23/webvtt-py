@@ -1076,6 +1076,16 @@ class CLIValidateTestCase(CLICommandTestCase):
     def test_validate_valid(self):
         self.assertEqual(self.validate(self.CAPTIONS), ('', 0))
 
+    def test_validate_reads_path_only_once(self):
+        """A path may identify a stream that has data only on its first read."""
+        source = io.BytesIO(self.CAPTIONS.encode('utf-8'))
+        with (mock.patch('builtins.open', side_effect=[source, io.BytesIO()])
+              as open_file, contextlib.redirect_stdout(io.StringIO()) as out):
+            main(['validate', 'captions.vtt'])
+
+        open_file.assert_called_once_with('captions.vtt', 'rb')
+        self.assertEqual(out.getvalue(), '')
+
     def test_validate_missing_spaces_around_cue_arrow(self):
         output, status = self.validate('WEBVTT\n\n00:01.000-->00:02.000\nHi\n')
         self.assertEqual(status, 1)
