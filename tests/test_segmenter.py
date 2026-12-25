@@ -816,6 +816,21 @@ class TestSegmenter(unittest.TestCase):
         self.assertIn('00:00:00.500 --> 00:00:07.000',
                       (output_folder / 'fileSequence0.webvtt').read_text())
 
+    def test_segment_overwrite_removes_obsolete_segments_in_other_case(self):
+        output_folder = pathlib.Path(self.temp_dir.name)
+        obsolete = output_folder / 'FileSequence7.WebVTT'
+        unrelated = output_folder / 'FileSequence07.WebVTT'
+        obsolete.write_text('earlier segment', encoding='utf-8')
+        unrelated.write_text('unrelated file', encoding='utf-8')
+
+        segmenter.segment(PATH_TO_SAMPLES / 'one_caption.vtt', output_folder,
+                          overwrite=True)
+
+        self.assertFalse(obsolete.exists())
+        self.assertEqual(unrelated.read_text(encoding='utf-8'),
+                         'unrelated file')
+        self.assertTrue((output_folder / 'fileSequence0.webvtt').is_file())
+
     def test_segment_overwrite_without_earlier_files(self):
         output_folder = pathlib.Path(self.temp_dir.name) / 'output'
 

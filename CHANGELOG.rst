@@ -4,6 +4,7 @@ History
 Unreleased
 ----------
 
+* Remove obsolete HLS segments with mixed-case filenames when overwriting an earlier run
 * Read overlapping SRT tags, as in ``<b><i>one</b> two</i> three``, into nested cue tags, so their formatting no longer continues until the end of the cue
 * Preserve CSS ``!important`` cue colours when writing SRT with ``keep_formatting=True``
 * Keep SRT comparisons like ``a<b`` before a formatting tag
