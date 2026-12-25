@@ -1167,6 +1167,33 @@ class TestReadMarkup(unittest.TestCase):
             '<c.color-red>a b <c.color-blue>c</c> d e</c> f'
             )
 
+    def test_overlapping_tags(self):
+        for text, raw_text in (
+                ('<b><i>x</b> y</i> z', '<b><i>x</i></b><i> y</i> z'),
+                ('<b><i>x</b></i> y', '<b><i>x</i></b> y'),
+                ('<i><font color=red>x</i></font>\ny',
+                 '<i><c.color-red>x</c></i>\ny'),
+                ('<font color=red><b>x</font> y</b> z',
+                 '<c.color-red><b>x</b></c><b> y</b> z'),
+                ('<b><i><u>x</b></i> y</u> z',
+                 '<b><i><u>x</u></i></b><u> y</u> z'),
+                ('<b><i>x</b><u>y</i>z</u>',
+                 '<b><i>x</i></b><i><u>y</u></i><u>z</u>'),
+                # a font tag without a colour has no cue tag
+                ('<font size=2><i>x</font> y</i>', '<i>x y</i>'),
+                ('<b><font size=2>x</b> y</font> z', '<b>x</b> y z'),
+                ('<b><font size=2><i>x</b></font> y</i>',
+                 '<b><i>x</i></b><i> y</i>')):
+            with self.subTest(text=text):
+                captions, _, _ = self.parse(text)
+
+                self.assertEqual(captions[0].raw_text, raw_text)
+
+    def test_tag_inside_another_with_its_name(self):
+        captions, _, _ = self.parse('<b>a <i><b>b</b> c</i> d</b> e</b>')
+
+        self.assertEqual(captions[0].raw_text, '<b>a <i>b c</i> d</b> e</b>')
+
     def test_font_across_lines(self):
         captions, _, _ = self.parse('<font color=red>line 1\nline 2</font>')
 
@@ -1515,6 +1542,12 @@ class TestLinearTime(unittest.TestCase):
             ('nested fonts', '<font color=red>a' * n + '</font>' * n,
              '<c.color-red>a' * n + '</c>' * n),
             ('end tags not open', 'a' + '</font>' * n, 'a'),
+            ('overlapping tags', '<b>' * n + '<i>' * n + '</b>a' * n,
+             '<b><i>' + 'a' * (n - 1) + '</i></b><i>a'),
+            ('overlapping fonts',
+             '<b>' + '<font color=red>' * n + '</b>a' + '</font>' * n,
+             '<b>' + '<c.color-red>' * n + '</c>' * n + '</b>' +
+             '<c.color-red>' * n + 'a' + '</c>' * n),
             ('unclosed tags', 'a' + '<' * self.LENGTH,
              'a' + '&lt;' * self.LENGTH),
             ('tags across lines',
