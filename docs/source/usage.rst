@@ -810,7 +810,9 @@ report it as empty.
 The cue tags are removed when converting to SRT. To keep the formatting
 instead, use ``keep_formatting``. Bold, italic, underline and ``font`` tags are
 kept, and the cue classes with a ``color`` in the styles become ``font`` tags
-with that color. Other cue tags are removed, keeping their text:
+with that color. SRT players do not read every CSS colour, so ``#f00`` and
+``rgb(255, 0, 0)`` are written as ``#ff0000``, without their transparency.
+Other cue tags are removed, keeping their text:
 
 .. code-block:: python
 

@@ -961,6 +961,40 @@ class TestCueColours(unittest.TestCase):
         self.assertEqual(self.colours(styles),
                          [(None, {'a'}, (1, 0, 1), 'red')])
 
+    def test_export_writes_colours_as_srt_players_read_them(self):
+        for colour, expected in (
+                ('#f00', '#ff0000'),
+                ('#1aF8', '#11aaFF'),
+                ('rgb(204,204,204)', '#cccccc'),
+                ('RGB( 255 , 128 , 0 )', '#ff8000'),
+                ('rgba(255, 0, 0, 0.5)', '#ff0000'),
+                ('rgba(255, 0, 0, .5) !important', '#ff0000'),
+                ('rgb(255 0 0)', '#ff0000'),
+                ('rgb(255 0 0 / 50%)', '#ff0000'),
+                ('rgb(100%, 50%, 0%)', '#ff8000'),
+                ('rgb(300, -5, 12.5)', '#ff000d')):
+            with self.subTest(colour=colour):
+                vtt = WebVTT.from_string(
+                    'WEBVTT\n\nSTYLE\n::cue(.title) { color: ' + colour +
+                    '; }\n\n00:00:01.000 --> 00:00:02.000\n'
+                    '<c.title>Title</c>\n'
+                    )
+                self.assertEqual(
+                    vtt.to_string('srt', keep_formatting=True),
+                    '1\n00:00:01,000 --> 00:00:02,000\n'
+                    f'<font color="{expected}">Title</font>\n'
+                    )
+
+    def test_cue_colours_keeps_other_colours_as_written(self):
+        for colour in ('red', '#Ff0000', '#ff000080', '#ff', '#ff00g0',
+                       'hsl(0, 100%, 50%)', 'rgb(255, 0)', 'rgb(1, 2 3)',
+                       'rgb(1, 2, 3 / 4)', 'rgb(var(--red), 0, 0)'):
+            with self.subTest(colour=colour):
+                self.assertEqual(
+                    self.colours([Style(f'::cue(.a) {{ color: {colour}; }}')]),
+                    [(None, {'a'}, (1, 0, 1), colour)]
+                    )
+
     def test_cue_colours_without_styles(self):
         self.assertEqual(srt._cue_colours([]), [])
 

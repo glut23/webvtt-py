@@ -59,6 +59,23 @@ _CSS_ESCAPE = re.compile(
 _CSS_RULES = re.compile(r'(?:\\.|[^}\\])+', re.DOTALL)
 _CSS_SELECTORS = re.compile(r'(?:\\.|[^,\\])+', re.DOTALL)
 
+# a hex colour with one digit for each channel, and maybe one for the alpha
+_CSS_SHORT_HEX = re.compile(r'#([0-9a-f]{3})[0-9a-f]?', re.IGNORECASE)
+
+# a number or a percentage, as the channels of an rgb() colour
+_CSS_NUMBER = r'([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)%?)'
+
+# an rgb() or rgba() colour, its channels separated by commas, as in
+# rgba(255, 0, 0, 0.5), or by spaces, as in rgb(255 0 0 / 50%)
+_CSS_RGB = [
+    re.compile(
+        rf'rgba?\(\s*{_CSS_NUMBER}{separator}{_CSS_NUMBER}{separator}'
+        rf'{_CSS_NUMBER}\s*(?:{alpha}\s*{_CSS_NUMBER}\s*)?\)',
+        re.IGNORECASE | re.ASCII
+        )
+    for separator, alpha in ((r'\s*,\s*', ','), (r'\s+', '/'))
+    ]
+
 
 class _ColourRule(typing.NamedTuple):
     """The colour of a ``::cue()`` selector of the styles."""
@@ -665,11 +682,46 @@ def _strip_css_comments(css: str) -> str:
     return ''.join(parts)
 
 
+def _font_colour(colour: str) -> str:
+    """
+    Return a CSS colour as it is written in a ``font`` tag.
+
+    SRT players read colour names and hex colours with two digits for each
+    channel, so ``#f00`` and ``rgb(255, 0, 0)`` become ``#ff0000``, without
+    their alpha, if any. Other colours are returned as they are.
+
+    :param colour: the CSS colour
+    :returns: the colour for the ``font`` tag
+    """
+    short_hex = _CSS_SHORT_HEX.fullmatch(colour)
+    if short_hex is not None:
+        return '#' + ''.join(digit * 2 for digit in short_hex[1])
+    for pattern in _CSS_RGB:
+        rgb = pattern.fullmatch(colour)
+        if rgb is not None:
+            return '#' + ''.join(map(_hex_channel, rgb.group(1, 2, 3)))
+    return colour
+
+
+def _hex_channel(value: str) -> str:
+    """
+    Return the two hex digits of a channel of a CSS ``rgb()`` colour.
+
+    :param value: a number from 0 to 255 or a percentage. A value out of
+        range is taken as the nearest one in it, as in CSS
+    :returns: the hex digits of the value rounded to the nearest integer
+    """
+    number = (float(value[:-1]) * 255 / 100 if value.endswith('%')
+              else float(value))
+    return f'{int(min(max(number, 0), 255) + 0.5):02x}'
+
+
 def _css_colour(declarations: str) -> tuple[str, bool] | None:
     """
     Return the colour in the declarations of a CSS rule.
 
-    The last ``color`` declaration of the highest importance applies.
+    The last ``color`` declaration of the highest importance applies, as
+    written in a ``font`` tag, see `_font_colour`.
     A value that cannot be written in a ``font`` tag is ignored.
 
     :param declarations: the declarations of the rule
@@ -684,7 +736,7 @@ def _css_colour(declarations: str) -> tuple[str, bool] | None:
         if (name.strip().lower() == 'color' and value and
                 not any(char in value for char in '"<>') and
                 (colour is None or important >= colour[1])):
-            colour = value, important
+            colour = _font_colour(value), important
     return colour
 
 
