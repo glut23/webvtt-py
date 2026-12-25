@@ -748,6 +748,7 @@ The colours and positions of SRT are read into WebVTT. A ``font`` tag with a
 from the colour, and a
 ``STYLE`` block gives each class its colour. Other ``font`` tags and
 attributes, such as ``face`` and ``size``, are removed, keeping their text.
+Tags that overlap, as in ``<b><i>one</b> two</i>``, become nested cue tags.
 A ``{\an1}`` to ``{\an9}`` tag, which places the cue as the keys of a
 numeric keypad, becomes the ``line`` and ``align`` cue settings, and is
 removed from the text:

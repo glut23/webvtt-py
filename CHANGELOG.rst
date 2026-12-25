@@ -4,6 +4,7 @@ History
 Unreleased
 ----------
 
+* Read overlapping SRT tags, as in ``<b><i>one</b> two</i> three``, into nested cue tags, so their formatting no longer continues until the end of the cue
 * Preserve CSS ``!important`` cue colours when writing SRT with ``keep_formatting=True``
 * Keep SRT comparisons like ``a<b`` before a formatting tag
 * Strict parsing now requires a space or tab on each side of ``-->`` in WebVTT cue timings
