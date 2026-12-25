@@ -1156,6 +1156,19 @@ class TestReadMarkup(unittest.TestCase):
 
         self.assertEqual(captions[0].raw_text, 'a <c.color-red>b</c>')
 
+    def test_font_colour_uses_only_the_color_attribute(self):
+        captions, styles, _ = self.parse(
+            '<font data-color="red">plain</font>',
+            '<font title="caption color=red text">plain</font>',
+            '<font title="caption color=red text" data-color=red '
+            'COLOR=blue>blue</font>'
+            )
+        self.assertEqual([c.raw_text for c in captions],
+                         ['plain', 'plain', '<c.color-blue>blue</c>'])
+        self.assertEqual(styles, [Style([
+            '::cue(.color-blue) {', '  color: blue;', '}'
+            ])])
+
     def test_nested_fonts(self):
         captions, _, _ = self.parse(
             '<font color=red>a <font size=2>b <font color=blue>c</font> d'

@@ -87,10 +87,10 @@ _SRT_TAG_START = re.compile(
     re.IGNORECASE | re.ASCII
     )
 
-# the color of a font tag, quoted or not
-_FONT_COLOUR = re.compile(
-    r'''\bcolor\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))''',
-    re.IGNORECASE
+# Read whole attributes so another name or a quoted value cannot supply
+# the color of a font tag.
+_FONT_ATTRIBUTE = re.compile(
+    r'''(?<!\S)([^\s"'=<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"']+))'''
     )
 
 # a colour that can be written in a style, as a name, a hex colour or a
@@ -503,10 +503,12 @@ def _colour_class(
     :returns: the class, or None when the tag has no colour that can be
         written in a style
     """
-    match = _FONT_COLOUR.search(attributes)
+    match = next((m for m in _FONT_ATTRIBUTE.finditer(attributes)
+                  if m[1].lower() == 'color'), None)
     if match is None:
         return None
-    colour = next(g for g in match.groups() if g is not None).strip().lower()
+    colour = next(g for g in match.groups()[1:] if g is not None)
+    colour = colour.strip().lower()
     words = re.findall(r'[^\W_]+', colour)
     if not words or not _COLOUR_VALUE.fullmatch(colour):
         return None
