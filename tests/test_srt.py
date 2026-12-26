@@ -483,6 +483,59 @@ class TestSRTModule(unittest.TestCase):
         self.assertEqual(captions[0].lines, ['Caption #1'])
         self.assertEqual(captions[1].lines, ['Caption #2'])
 
+    def test_parse_captions_without_index_or_empty_line_between_cues(self):
+        captions = srt.parse(
+            textwrap.dedent('''
+            1
+            00:00:00,500 --> 00:00:07,000
+            Caption #1
+            00:00:07,000 --> 00:00:11,890
+            Caption #2
+
+            00:00:11,890 --> 00:00:16,320
+            Caption #3
+            00:00:16,320 --> 00:00:21,580
+            Caption #4
+            5
+            00:00:21,580 --> 00:00:23,880
+            Caption #5
+            ''').strip().split('\n')
+            )
+        self.assertEqual(
+            [(caption.start, caption.lines) for caption in captions],
+            [('00:00:00.500', ['Caption #1']),
+             ('00:00:07.000', ['Caption #2']),
+             ('00:00:11.890', ['Caption #3']),
+             ('00:00:16.320', ['Caption #4']),
+             ('00:00:21.580', ['Caption #5'])]
+            )
+
+    def test_parse_captions_with_timings_after_cue_without_text(self):
+        issues = []
+        captions = srt.parse(
+            textwrap.dedent('''
+            1
+            00:00:00,500 --> 00:00:07,000
+            00:00:07,000 --> 00:00:11,890
+            Caption #2
+            ''').strip().split('\n'),
+            issues
+            )
+        self.assertEqual([caption.lines for caption in captions],
+                         [['Caption #2']])
+        self.assertEqual([issue.line for issue in issues], [1])
+
+    def test_parse_captions_keeps_other_lines_with_an_arrow(self):
+        text = ['a --> b', '10:30 is when --> x', '00:03,000 --> 00:04,000']
+        captions = srt.parse(
+            ['1', '00:00:00,500 --> 00:00:07,000', 'Caption #1', *text]
+            )
+        self.assertEqual(len(captions), 1)
+        self.assertEqual(
+            captions[0].lines,
+            ['Caption #1', *(line.replace('>', '&gt;') for line in text)]
+            )
+
     def test_parse_captions_with_empty_line_in_text_and_next_cue(self):
         captions = srt.parse(
             textwrap.dedent('''

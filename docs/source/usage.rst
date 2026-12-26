@@ -726,9 +726,9 @@ such as ``2 < 3`` also stays text when followed by a formatting tag. SBV
 has no markup, so all its text is literal.
 
 Some SRT files have empty lines in the caption text. When reading SRT, a new
-caption starts at a cue index followed by the cue timings, even without an
-empty line before it. Any other text after an empty line stays in the
-current caption, and the empty lines are removed.
+caption starts at the cue timings, or at the cue index before them, even
+without an empty line before it. Any other text after an empty line stays in
+the current caption, and the empty lines are removed.
 
 The cue timings of SRT are read as in most SRT readers. The separator before
 the milliseconds can be a comma or a dot, the fields can be shorter, as in
