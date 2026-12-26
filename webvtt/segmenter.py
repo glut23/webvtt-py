@@ -286,12 +286,14 @@ def _segment_files(
     regions = list(regions)
     metadata = [f'X-TIMESTAMP-MAP=MPEGTS:{mpegts},LOCAL:00:00:00.000']
 
+    # FFmpeg reads the segments as one stream. End each with an empty
+    # line so the next WEBVTT header stays out of the last cue.
     contents = [
         _vtt.to_str(segment, styles, [], [],
                     metadata=metadata,
                     regions=regions,
                     item_comments=False
-                    )
+                    ) + '\n'
         for segment in segments
         ]
 
