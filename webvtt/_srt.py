@@ -273,10 +273,10 @@ def _iter_cue_blocks(
     """
     Iterate blocks of text, also splitting a block where a cue starts.
 
-    A cue starts at a cue index followed by the cue timings, even without
-    an empty line before it. A block with only a cue index followed by a
-    block starting with the cue timings is joined with it, as the index of
-    that cue.
+    A cue starts at the cue timings, or at the cue index before them, even
+    without an empty line before it. A block with only a cue index followed
+    by a block starting with the cue timings is joined with it, as the index
+    of that cue.
 
     :param lines: lines of text
     :returns: the line number where each block starts, from 1, and its lines
@@ -305,7 +305,10 @@ def _iter_split_blocks(
         lines: Sequence[str]
         ) -> Generator[_utils._NumberedBlock, None, None]:
     """
-    Iterate blocks of text, splitting a block where a cue index follows.
+    Iterate blocks of text, splitting a block where another cue follows.
+
+    Without an index, only a line with valid cue timings is taken as the
+    start of a cue, as other lines with an arrow can be caption text.
 
     :param lines: lines of text
     :returns: the line number where each block starts, from 1, and its lines
@@ -313,10 +316,16 @@ def _iter_split_blocks(
     for number, block_lines in _utils._iter_blocks_between_blank_lines(
             lines, whitespace=_ASCII_WHITESPACE):
         start = 0
-        for i in range(1, len(block_lines) - 1):
-            if _is_index_and_timings(block_lines[i], block_lines[i + 1]):
-                yield number + start, block_lines[start:i]
-                start = i
+        for i in range(1, len(block_lines)):
+            if _is_index_and_timings(block_lines[i - 1], block_lines[i]):
+                cue_start = i - 1
+            elif SRTCueBlock.CUE_TIMINGS_PATTERN.match(block_lines[i]):
+                cue_start = i
+            else:
+                continue
+            if cue_start > start:
+                yield number + start, block_lines[start:cue_start]
+                start = cue_start
         yield number + start, block_lines[start:]
 
 
