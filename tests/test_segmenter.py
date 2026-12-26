@@ -133,6 +133,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:07.000 --> 00:00:11.890
                 Caption text #2
+
                 '''
                 ).lstrip()
             )
@@ -151,6 +152,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:16.320 --> 00:00:21.580
                 Caption text #4
+
                 '''
                 ).lstrip()
             )
@@ -172,6 +174,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:27.280 --> 00:00:30.280
                 Caption text #7
+
                 '''
                 ).lstrip()
             )
@@ -193,6 +196,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:38.870 --> 00:00:45.000
                 Caption text #10
+
                 '''
                 ).lstrip()
             )
@@ -211,6 +215,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:47.000 --> 00:00:50.970
                 Caption text #12
+
                 '''
                 ).lstrip()
             )
@@ -232,6 +237,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:58.600 --> 00:01:01.350
                 Caption text #15
+
                 '''
                 ).lstrip()
             )
@@ -247,6 +253,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:01:01.350 --> 00:01:04.300
                 Caption text #16
+
                 '''
                 ).lstrip()
             )
@@ -318,6 +325,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:27.280 --> 00:00:30.280
                 Caption text #7
+
                 '''
                 ).lstrip()
             )
@@ -354,6 +362,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:58.600 --> 00:01:01.350
                 Caption text #15
+
                 '''
                 ).lstrip()
             )
@@ -369,6 +378,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:01:01.350 --> 00:01:04.300
                 Caption text #16
+
                 '''
                 ).lstrip()
             )
@@ -593,6 +603,7 @@ class TestSegmenter(unittest.TestCase):
 
                 00:00:00.500 --> 00:00:07.000 line:0 align:start
                 Caption text #1
+
                 '''
                 ).lstrip()
             )
@@ -645,6 +656,7 @@ class TestSegmenter(unittest.TestCase):
                 intro
                 00:00:00.500 --> 00:00:07.000 region:fred
                 <c.yellow>Caption text #1</c>
+
                 ''')
             )
         self.assertEqual(
@@ -652,6 +664,7 @@ class TestSegmenter(unittest.TestCase):
             header + textwrap.dedent('''
                 00:00:12.000 --> 00:00:14.000
                 Caption text #2
+
                 ''')
             )
 
@@ -865,7 +878,7 @@ class TestSegmenter(unittest.TestCase):
         self.assertEqual(
             (output_folder / 'fileSequence2.webvtt').read_text(),
             'WEBVTT\n'
-            'X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n'
+            'X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n\n'
             )
         self.assertEqual(
             (output_folder / 'prog_index.m3u8').read_text(),
@@ -916,13 +929,17 @@ class TestSegmenter(unittest.TestCase):
 
         segmenter.segment(vtt, self.temp_dir.name, seconds=5)
 
+        files = self.read_folder(self.temp_dir.name)
+        # FFmpeg can read the segments as a single stream.
+        stream = ''.join(files[f'fileSequence{i}.webvtt'] for i in range(3))
+        self.assertIn('Hello\n\nWEBVTT\n', stream)
         self.assertEqual(
-            self.read_folder(self.temp_dir.name)['fileSequence2.webvtt'],
+            files['fileSequence2.webvtt'],
             'WEBVTT\n'
             'X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n'
             '\n'
             '00:00:13.000 --> 00:00:14.000\n'
-            'World\n'
+            'World\n\n'
             )
         self.assertIsNone(vtt.file)
 
@@ -953,7 +970,7 @@ class TestSegmenter(unittest.TestCase):
         self.assertEqual(
             (pathlib.Path(self.temp_dir.name) / 'fileSequence0.webvtt').read_text(),
             'WEBVTT\n'
-            'X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n'
+            'X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\n\n'
             )
 
         self.assertEqual(

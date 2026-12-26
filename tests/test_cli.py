@@ -78,6 +78,7 @@ class CLITestCase(unittest.TestCase):
 
                 00:00:07.000 --> 00:00:11.890
                 Caption text #2
+
                 '''
                 ).lstrip())
             self.assertEqual(
@@ -95,6 +96,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:00:16.320 --> 00:00:21.580
                     Caption text #4
+
                     '''
                 ).lstrip())
             self.assertEqual(
@@ -115,6 +117,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:00:27.280 --> 00:00:30.280
                     Caption text #7
+
                     '''
                 ).lstrip())
             self.assertEqual(
@@ -135,6 +138,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:00:38.870 --> 00:00:45.000
                     Caption text #10
+
                     '''
                 ).lstrip())
             self.assertEqual(
@@ -152,6 +156,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:00:47.000 --> 00:00:50.970
                     Caption text #12
+
                     '''
                 ).lstrip())
             self.assertEqual(
@@ -172,6 +177,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:00:58.600 --> 00:01:01.350
                     Caption text #15
+
                     '''
                 ).lstrip())
             self.assertEqual(
@@ -186,6 +192,7 @@ class CLITestCase(unittest.TestCase):
 
                     00:01:01.350 --> 00:01:04.300
                     Caption text #16
+
                     '''
                 ).lstrip())
 
