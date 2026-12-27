@@ -843,7 +843,9 @@ as in ``::cue(.c\+1)`` for ``<c.c+1>``. Other selectors, such as ``::cue``,
 When more than one rule matches a cue tag, ``!important`` declarations
 take precedence. Among rules of the same importance, the rule with the most
 classes applies, then one with a tag name, then the one that comes last in
-the styles, as in CSS.
+the styles, as in CSS. The classes ``white``, ``lime``, ``cyan``, ``red``,
+``yellow``, ``magenta``, ``blue`` and ``black`` have the colour that WebVTT
+gives them when no rule matches the cue tag, so ``<c.yellow>`` needs no style.
 SRT and SBV output write resolved text. With ``keep_formatting``, the text
 between the retained tags is resolved once as well: ``&amp;lt;`` becomes
 literal ``&lt;``, while ``&lt;`` becomes ``<``.

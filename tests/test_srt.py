@@ -998,6 +998,43 @@ class TestCueColours(unittest.TestCase):
     def test_cue_colours_without_styles(self):
         self.assertEqual(srt._cue_colours([]), [])
 
+    def test_export_writes_default_colour_classes(self):
+        for text, expected in (
+                ('<c.white>x</c>', '<font color="#ffffff">x</font>'),
+                ('<c.lime>x</c>', '<font color="#00ff00">x</font>'),
+                ('<c.cyan>x</c>', '<font color="#00ffff">x</font>'),
+                ('<c.red>x</c>', '<font color="#ff0000">x</font>'),
+                ('<c.yellow>x</c>', '<font color="#ffff00">x</font>'),
+                ('<c.magenta>x</c>', '<font color="#ff00ff">x</font>'),
+                ('<c.blue>x</c>', '<font color="#0000ff">x</font>'),
+                ('<c.black>x</c>', '<font color="#000000">x</font>'),
+                # the example of the specification
+                ('<c.yellow.bg_blue.magenta.bg_black>x</c>',
+                 '<font color="#ff00ff">x</font>'),
+                ('<i.red>x</i>', '<i><font color="#ff0000">x</font></i>'),
+                ('<c.bg_red>x</c> <c.Red>y</c> <c.green>z</c>', 'x y z')):
+            with self.subTest(text=text):
+                vtt = WebVTT.from_string(
+                    'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n' + text + '\n'
+                    )
+                self.assertEqual(
+                    vtt.to_string('srt', keep_formatting=True),
+                    f'1\n00:00:01,000 --> 00:00:02,000\n{expected}\n'
+                    )
+
+    def test_styles_override_default_colour_classes(self):
+        for style, expected in (
+                ('::cue(.yellow) { color: cyan; }', 'cyan'),
+                ('::cue(c) { color: orange; }', 'orange'),
+                ('::cue(.title) { color: orange; }', 'orange'),
+                ('::cue(.yellow) { background: black; }', '#ffff00')):
+            with self.subTest(style=style):
+                self.assertEqual(
+                    srt._format_cue_text('<c.title.yellow>x</c>',
+                                         srt._cue_colours([Style(style)])),
+                    f'<font color="{expected}">x</font>'
+                    )
+
 
 class TestFormatCueText(unittest.TestCase):
 

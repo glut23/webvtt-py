@@ -7,7 +7,7 @@ import html
 import operator
 import typing
 import re
-from collections.abc import Collection, Generator, Iterable, Mapping, Sequence
+from collections.abc import Generator, Iterable, Mapping, Sequence
 
 from .models import (
     Caption,
@@ -58,6 +58,14 @@ _CSS_ESCAPE = re.compile(
 # contents without requiring a delimiter, so a missing one takes linear time.
 _CSS_RULES = re.compile(r'(?:\\.|[^}\\])+', re.DOTALL)
 _CSS_SELECTORS = re.compile(r'(?:\\.|[^,\\])+', re.DOTALL)
+
+# the classes that WebVTT gives a colour without any style, in section 5.1
+# of https://www.w3.org/TR/webvtt1/
+_DEFAULT_COLOURS = {
+    'white': '#ffffff', 'lime': '#00ff00', 'cyan': '#00ffff',
+    'red': '#ff0000', 'yellow': '#ffff00', 'magenta': '#ff00ff',
+    'blue': '#0000ff', 'black': '#000000',
+    }
 
 # a hex colour with one digit for each channel, and maybe one for the alpha
 _CSS_SHORT_HEX = re.compile(r'#([0-9a-f]{3})[0-9a-f]?', re.IGNORECASE)
@@ -817,17 +825,18 @@ def _css_unescape(identifier: str) -> str:
 
 def _tag_colour(
         name: str,
-        classes: Collection[str],
+        classes: Sequence[str],
         colours: Iterable[_ColourRule]
         ) -> str | None:
     """
     Return the colour of a cue tag.
 
     :param name: the tag name
-    :param classes: the classes of the tag
+    :param classes: the classes of the tag, in order
     :param colours: the colour rules of the styles
     :returns: the colour of the matching rule with the highest importance
-        and specificity, the last one of them, or None when none matches
+        and specificity, the last one of them. When none matches, the
+        colour of the last class with a default colour, or None
     """
     tag_classes = set(classes)
     matches = [
@@ -835,7 +844,9 @@ def _tag_colour(
         if rule.name in (None, name) and rule.classes <= tag_classes
         ]
     if not matches:
-        return None
+        return next((_DEFAULT_COLOURS[class_name]
+                     for class_name in reversed(classes)
+                     if class_name in _DEFAULT_COLOURS), None)
     priority = operator.attrgetter('important', 'priority')
     return max(matches, key=priority).colour
 
