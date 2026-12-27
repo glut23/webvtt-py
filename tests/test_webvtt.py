@@ -3716,6 +3716,14 @@ class TestParseSBV(unittest.TestCase):
                     []
                     )
 
+    def test_empty_overlap_range_after_shift(self):
+        vtt = webvtt.WebVTT(captions=[Caption(1, 2, 'before the clip')])
+        vtt.shift(-3)  # both ends are now at zero
+        self.assertEqual(list(vtt.iter_slice(0, 0, overlapping=True)), [])
+        self.assertEqual(
+            list(vtt.iter_slice(0, 0, overlapping=True, clip=True)), []
+            )
+
     def test_iter_slice_clip(self):
         vtt = self._iter_slice_captions()
         self.assertEqual(

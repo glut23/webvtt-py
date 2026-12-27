@@ -4,6 +4,7 @@ History
 Unreleased
 ----------
 
+* Return no captions for an empty or reversed range in ``iter_slice`` with ``overlapping=True``, even when a caption has been shifted to zero duration
 * Write ``#f00`` and ``rgb(255, 0, 0)`` cue colours as ``#ff0000`` in SRT with ``keep_formatting=True``, as SRT players do not read every CSS colour
 * Remove obsolete HLS segments with mixed-case filenames when overwriting an earlier run
 * Read overlapping SRT tags, as in ``<b><i>one</b> two</i> three``, into nested cue tags, so their formatting no longer continues until the end of the cue
