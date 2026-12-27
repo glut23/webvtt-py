@@ -779,9 +779,9 @@ def _split_setting(setting: str) -> tuple[str, str] | None:
 
 
 def _setting_name(setting: str) -> str | None:
-    """Return the name of a setting, or None when it has no name."""
-    parts = _split_setting(setting)
-    return parts[0] if parts else None
+    """Return the name of a setting, even when its value is empty."""
+    name, separator, _ = setting.partition(':')
+    return name if separator and name else None
 
 
 def _setting_property(name: str, doc: str) -> property:
