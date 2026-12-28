@@ -1203,20 +1203,19 @@ def _overlaps_range(
     """
     Return whether a caption has any part in a time range.
 
-    A caption within the range is always in it, also one without duration
-    on its limits. Others must share some time with the range, so a caption
-    only touching the range is not in it, and a range without duration
-    overlaps nothing.
+    An empty or reversed range overlaps nothing. A nonempty range includes
+    captions within it, even those without duration on its limits. Other
+    captions must share some time with the range, not just touch it.
 
     :param caption: the caption
     :param start: the start of the range, or None if it has no start
     :param end: the end of the range, or None if it has no end
     :returns: true if the caption is within or overlaps the range
     """
-    if _within_range(caption, start, end):
-        return True
     if start and end and start >= end:
         return False
+    if _within_range(caption, start, end):
+        return True
     return (
         (not start or caption.end_time > start) and
         (not end or caption.start_time < end)
