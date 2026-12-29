@@ -2,6 +2,7 @@ import time
 import unittest
 import io
 import textwrap
+from unittest import mock
 
 from webvtt import WebVTT
 from webvtt import _srt as srt
@@ -1543,6 +1544,42 @@ class TestLinearTime(unittest.TestCase):
     LENGTH = 10 ** 6
     # seconds, for slow machines
     LIMIT = 5
+
+    def test_export_many_colours(self):
+        # Count the rules considered instead of relying on a time limit.
+        colours = [f'#{i:06x}' for i in range(64)]
+        style = Style([f'::cue(.c{i}) {{ color: {colour}; }}'
+                       for i, colour in enumerate(colours)])
+        text = ''.join(f'<c.c{i}>x</c>' for i in range(len(colours)))
+        caption = Caption('00:01.000', '00:02.000', text)
+        tag_colour = srt._tag_colour
+        examined = 0
+
+        def count_rules(name, classes, rules):
+            nonlocal examined
+            rules = list(rules)
+            examined += len(rules)
+            return tag_colour(name, classes, rules)
+
+        out = io.StringIO()
+        with mock.patch.object(srt, '_tag_colour', count_rules):
+            srt.write(out, [caption], [style])
+        self.assertEqual(out.getvalue().splitlines()[2], ''.join(
+            f'<font color="{colour}">x</font>' for colour in colours
+            ))
+        self.assertEqual(examined, len(colours))
+
+    def test_export_combines_tag_and_class_rules(self):
+        style = Style('::cue(c) { color: red } '
+                      '::cue(.a.b) { color: blue } '
+                      '::cue(.loud) { color: green !important }')
+        text = '<c.b>x</c><c.b.a.a>y</c><c.a.b.loud>z</c><i.b>w</i>'
+        out = io.StringIO()
+        srt.write(out, [Caption('00:01.000', '00:02.000', text)], [style])
+        self.assertEqual(out.getvalue().splitlines()[2],
+                         '<font color="red">x</font>'
+                         '<font color="blue">y</font>'
+                         '<font color="green">z</font><i>w</i>')
 
     def assertLinear(self, cases, function):
         """Check the result of the function for each text."""

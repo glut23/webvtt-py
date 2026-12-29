@@ -91,6 +91,9 @@ class _ColourRule(typing.NamedTuple):
     important: bool
 
 
+_Colours = list[_ColourRule] | dict[str | None, list[_ColourRule]]
+
+
 # the cue tags that SRT players support
 _SRT_TAGS = {'b', 'i', 'u'}
 
@@ -768,6 +771,22 @@ def _cue_colours(styles: Iterable[Style]) -> list[_ColourRule]:
     return rules
 
 
+def _index_colours(styles: Iterable[Style]) -> _Colours:
+    """Group the colour rules by a class a matching tag must have."""
+    rules = _cue_colours(styles)
+    if len(rules) <= 1:
+        return rules
+
+    index: dict[str | None, list[_ColourRule]] = {}
+    for rule in rules:
+        # Index a compound selector only once, preferring the shortest
+        # list. Rules for a tag name alone go under None.
+        key = min(rule.classes, key=lambda c: len(index.get(c, ())),
+                  default=None)
+        index.setdefault(key, []).append(rule)
+    return index
+
+
 def _colour_rule(
         selector: str,
         position: int,
@@ -842,7 +861,7 @@ def _tag_colour(
 
 def _srt_tags(
         tag: _CueTag,
-        colours: Iterable[_ColourRule]
+        colours: _Colours
         ) -> tuple[str, str] | None:
     """
     Return the SRT tags for a cue start tag.
@@ -864,7 +883,16 @@ def _srt_tags(
     start_tags = end_tags = ''
     if name in _SRT_TAGS:
         start_tags, end_tags = f'<{name}>', f'</{name}>'
-    colour = _tag_colour(name, tag.classes, colours)
+    if isinstance(colours, list):
+        rules: Iterable[_ColourRule] = colours
+    elif len(tag.classes) == 1 and None not in colours:
+        # A single class for each colour, as when read from SRT.
+        rules = colours.get(tag.classes[0], ())
+    else:
+        # Priority includes source order, so list order does not matter.
+        rules = (rule for key in (None, *set(tag.classes))
+                 for rule in colours.get(key, ()))
+    colour = _tag_colour(name, tag.classes, rules)
     if colour is not None:
         start_tags += f'<font color="{colour}">'
         end_tags = '</font>' + end_tags
@@ -934,7 +962,7 @@ class _OpenTags:
 
 def _format_cue_text(
         text: str,
-        colours: Iterable[_ColourRule]
+        colours: _Colours
         ) -> str:
     """
     Convert the cue tags of a cue text to SRT tags.
@@ -990,7 +1018,7 @@ def write(
     :param styles: Iterable of `Style` objects to keep the formatting of
         the cue text, or None to write the text without cue tags
     """
-    colours = None if styles is None else _cue_colours(styles)
+    colours = None if styles is None else _index_colours(styles)
     output = []
     index = 0
     for caption in captions:
