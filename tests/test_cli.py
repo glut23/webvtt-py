@@ -1086,6 +1086,19 @@ class CLIValidateTestCase(CLICommandTestCase):
         open_file.assert_called_once_with('captions.vtt', 'rb')
         self.assertEqual(out.getvalue(), '')
 
+    def test_validate_timestamp_tags(self):
+        output, status = self.validate(
+            'WEBVTT\n\n00:00.000 --> 00:01.000\nOK\n\n'
+            '00:01.000 --> 00:03.000\nOne <00:04.000>two <00:05.000>three\n\n'
+            '00:03.000 --> 00:05.000\nA<00:04.500>B<00:04.000>C\n'
+            )
+        self.assertEqual(status, 1)
+        lines = output.splitlines()
+        self.assertEqual(len(lines), 2)
+        for number, line in enumerate(lines, 2):
+            self.assertIn(f'caption {number}: error:', line)
+            self.assertIn('<00:04.000>', line)
+
     def test_validate_missing_spaces_around_cue_arrow(self):
         output, status = self.validate('WEBVTT\n\n00:01.000-->00:02.000\nHi\n')
         self.assertEqual(status, 1)

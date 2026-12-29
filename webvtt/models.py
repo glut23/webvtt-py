@@ -1419,6 +1419,32 @@ _CUE_TIMESTAMP = re.compile(
     )
 
 
+def _timestamp_tag_time(
+        token: str,
+        caption: Caption,
+        previous: int
+        ) -> int | None:
+    """
+    Return a timestamp tag's time in milliseconds, or None for other tags.
+
+    Validation and retiming check the same complete tags in the input.
+    The first tag must follow the caption start, and each subsequent tag
+    must follow the one before it.
+
+    :raises ValueError: if the time is out of order or outside the caption
+    """
+    if not _CUE_TIMESTAMP.fullmatch(token):
+        return None
+    time = Timestamp.from_string(token).in_milliseconds()
+    if not previous < time < caption.end_in_milliseconds:
+        raise ValueError(
+            f'Timestamp tag <{token}> is invalid in the input caption '
+            f'{caption.start} --> {caption.end}: tags must increase '
+            'strictly between the start and end'
+            )
+    return time
+
+
 def _format_timestamp_tag(time: int, width: int) -> str:
     """Keep the hour width and omit hours only where still possible."""
     timestamp = Timestamp._from_milliseconds(time)
@@ -1447,14 +1473,8 @@ def _retimed_lines(
         if not is_tag:
             parts.append(token)
             continue
-        if _CUE_TIMESTAMP.fullmatch(token):
-            input_time = Timestamp.from_string(token).in_milliseconds()
-            if not previous_input < input_time < caption.end_in_milliseconds:
-                raise ValueError(
-                    f'Timestamp tag <{token}> is invalid in the input caption '
-                    f'{caption.start} --> {caption.end}: tags must increase '
-                    'strictly between the start and end'
-                    )
+        input_time = _timestamp_tag_time(token, caption, previous_input)
+        if input_time is not None:
             previous_input = input_time
             time = mapping(input_time)
             if drop_before_zero and time <= 0:
@@ -1595,7 +1615,7 @@ class ParseIssue:
 
 
 _ValidationCode = typing.Literal[
-    'timing', 'order', 'identifier', 'region', 'overlap', 'empty'
+    'timing', 'order', 'identifier', 'region', 'timestamp', 'overlap', 'empty'
     ]
 _Severity = typing.Literal['error', 'warning']
 
@@ -1610,9 +1630,9 @@ class ValidationIssue:
         after the start, ``order`` for a caption that starts before the
         previous one, ``identifier`` for a cue identifier that an earlier
         caption already has, ``region`` for a region that is not defined
-        or that more than one region defines, ``overlap`` for a caption
-        that overlaps an earlier one, or ``empty`` for a caption without
-        text
+        or that more than one region defines, ``timestamp`` for a timestamp
+        tag outside the caption or out of order, ``overlap`` for a caption
+        that overlaps an earlier one, or ``empty`` for a caption without text
     :param severity: ``error`` when the captions are not valid WebVTT, or
         ``warning`` when they are valid but likely have a mistake
     :param message: a description of the problem, where captions are
