@@ -74,7 +74,10 @@ reading the file, or ``PATH: caption N: SEVERITY: MESSAGE`` for a caption,
 numbered from 1. Captions out of order, not ending after they start,
 repeating a cue identifier of an earlier caption, or in a region that is
 not defined or defined more than once are errors, as they are not valid
-WebVTT. Captions that overlap an earlier one or have no text are warnings.
+WebVTT. Timestamp tags must increase strictly between the start and end
+of each caption. The first tag that breaks this rule in each caption is
+reported as an error. Captions that overlap an earlier one or have no
+text are warnings.
 When there is no other error, a WebVTT file is also read with strict parsing,
 which finds other problems such as cue settings that are not valid, and its
 first error is printed as ``PATH: line N: error: MESSAGE``. Nothing is

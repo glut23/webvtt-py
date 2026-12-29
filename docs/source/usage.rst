@@ -1381,6 +1381,10 @@ The errors are for captions that are not valid WebVTT:
   WebVTT requires every cue identifier in a file to be unique
 * ``region``: the ``region`` cue setting is a region that is not defined,
   or whose identifier more than one region defines
+* ``timestamp``: a timestamp tag is at or before the caption start, at or
+  after its end, or at or before a previous tag. Validation reports the
+  first such tag per caption. As when retiming `timestamp tags in the
+  cue text`_, only complete tags such as ``<00:02.000>`` are checked.
 
 The warnings are for captions that are valid WebVTT but likely have a
 mistake:

@@ -206,11 +206,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         help='check captions for problems',
         description='Check the captions in a file for problems.',
         epilog=(
-            'Each problem is printed on its own line: the blocks skipped '
-            'when reading the file, and the captions out of order, not '
-            'ending after they start or in a region that is not defined, '
-            'which are errors, and the captions that overlap or have no '
-            'text, which are warnings. When there is no other error, a '
+            'Each problem is printed on its own line. Skipped blocks, '
+            'captions out of order, invalid timings or timestamp tags, '
+            'duplicate identifiers and undefined regions are errors. '
+            'Captions that overlap or have no text are warnings. '
+            'When there is no other error, a '
             'WebVTT file is also read with strict parsing, and its first '
             'error is printed. The exit status is 1 if there is any error, '
             'and 0 otherwise.'

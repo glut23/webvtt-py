@@ -1785,6 +1785,34 @@ class TestWebVTT(unittest.TestCase):
                 )
             ])
 
+    def test_validate_timestamp_tags(self):
+        for text, tag in (
+                ('<00:00.999>early', '00:00.999'),
+                ('<00:01.000>start', '00:01.000'),
+                ('at the <00:00:03.000>end', '00:00:03.000'),
+                ('too <00:03.001>late', '00:03.001'),
+                ('a<00:02.000>b<00:02.000>c', '00:02.000'),
+                ('a<00:02.000>b\n<i><00:01.999>c</i>', '00:01.999'),
+                ('a<10000000000:00:00.000>b', '10000000000:00:00.000')):
+            with self.subTest(text=text):
+                vtt = webvtt.WebVTT(captions=[Caption(1, 3, text)])
+                issues = vtt.validate()
+                self.assertEqual(
+                    [(i.index, i.code, i.severity) for i in issues],
+                    [(0, 'timestamp', 'error')]
+                    )
+                self.assertIn(tag, issues[0].message)
+                self.assertEqual(vtt[0].raw_text, text)
+
+    def test_validate_timestamp_tags_only_checks_whole_tags(self):
+        vtt = webvtt.WebVTT(captions=[
+            Caption(1, 3, '<v Ada>one <00:01.001>two\n'
+                    '<b><00:00:02.999>three</b></v>'),
+            Caption(3, 4, '&lt;00:01.000&gt; <00:01.0> <00:62.000>'),
+            Caption(4, 5, '<v name <00:01.000>text')
+            ])
+        self.assertEqual(vtt.validate(), [])
+
     def test_validate_order(self):
         vtt = webvtt.WebVTT(captions=[
             Caption('00:00:05.000', '00:00:06.000', 'a'),

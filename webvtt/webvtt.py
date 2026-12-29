@@ -26,6 +26,8 @@ from .models import (
     _offset_in_milliseconds,
     _optional_timestamp,
     _retime_captions,
+    _scan_cue_text,
+    _timestamp_tag_time,
     _sync_mapping,
     _framerate_mapping
     )
@@ -899,11 +901,11 @@ class WebVTT:
         Errors are for captions that are not valid WebVTT: an end time that
         is not after the start time, a start time before that of the previous
         caption, which `sort` fixes, a cue identifier that an earlier caption
-        already has, or a ``region`` cue setting of a region that is not
-        defined or that more than one region defines, as WebVTT requires
-        identifiers to be unique. Warnings are for captions that are valid but
-        likely have a mistake: a caption that overlaps an earlier one in
-        time, or a caption without text.
+        already has, a ``region`` cue setting of a region that is not defined
+        or that more than one region defines, or timestamp tags that do not
+        increase strictly between the start and end times. Warnings are for
+        captions that are valid but likely have a mistake: a caption that
+        overlaps an earlier one in time, or a caption without text.
 
         The blocks skipped when reading the captions are in
         ``parse_issues`` instead.
@@ -942,6 +944,7 @@ class WebVTT:
                 index, caption, first_with_identifier
                 ))
             issues.extend(_region_issues(index, caption, region_counts))
+            issues.extend(_timestamp_issues(index, caption))
 
             if not caption.text.strip(_ASCII_WHITESPACE):
                 issues.append(ValidationIssue(
@@ -1136,6 +1139,24 @@ def _region_issues(
         index, 'region', 'error',
         f'is in the region {region!r}, which {reason}'
         )]
+
+
+def _timestamp_issues(index: int, caption: Caption) -> list[ValidationIssue]:
+    """Report the first timestamp tag that would prevent retiming a cue."""
+    text = caption.raw_text
+    if '<' not in text:
+        return []
+    previous = caption.start_in_milliseconds
+    for token, is_tag in _scan_cue_text(text):
+        if not is_tag:
+            continue
+        try:
+            time = _timestamp_tag_time(token, caption, previous)
+        except ValueError as error:
+            return [ValidationIssue(index, 'timestamp', 'error', str(error))]
+        if time is not None:
+            previous = time
+    return []
 
 
 def _overlaps(captions: list[Caption]) -> list[ValidationIssue]:
