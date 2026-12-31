@@ -63,7 +63,7 @@ _CSS_SELECTORS = re.compile(r'(?:\\.|[^,\\])+', re.DOTALL)
 _CSS_SHORT_HEX = re.compile(r'#([0-9a-f]{3})[0-9a-f]?', re.IGNORECASE)
 
 # a number or a percentage, as the channels of an rgb() colour
-_CSS_NUMBER = r'([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)%?)'
+_CSS_NUMBER = r'([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:e[+-]?[0-9]+)?%?)'
 
 # an rgb() or rgba() colour, its channels separated by commas, as in
 # rgba(255, 0, 0, 0.5), or by spaces, as in rgb(255 0 0 / 50%)

@@ -972,6 +972,8 @@ class TestCueColours(unittest.TestCase):
                 ('rgb(255 0 0)', '#ff0000'),
                 ('rgb(255 0 0 / 50%)', '#ff0000'),
                 ('rgb(100%, 50%, 0%)', '#ff8000'),
+                ('rgb(2.55e2 5E+1% 0)', '#ff8000'),
+                ('rgba(255, 128, 0, 5e-1)', '#ff8000'),
                 ('rgb(300, -5, 12.5)', '#ff000d')):
             with self.subTest(colour=colour):
                 vtt = WebVTT.from_string(
@@ -988,7 +990,8 @@ class TestCueColours(unittest.TestCase):
     def test_cue_colours_keeps_other_colours_as_written(self):
         for colour in ('red', '#Ff0000', '#ff000080', '#ff', '#ff00g0',
                        'hsl(0, 100%, 50%)', 'rgb(255, 0)', 'rgb(1, 2 3)',
-                       'rgb(1, 2, 3 / 4)', 'rgb(var(--red), 0, 0)'):
+                       'rgb(1, 2, 3 / 4)', 'rgb(2e+ 0 0)',
+                       'rgb(var(--red), 0, 0)'):
             with self.subTest(colour=colour):
                 self.assertEqual(
                     self.colours([Style(f'::cue(.a) {{ color: {colour}; }}')]),
