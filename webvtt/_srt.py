@@ -115,6 +115,9 @@ _FONT_COLOUR = re.compile(
 # the rest of the style is read
 _COLOUR_VALUE = re.compile(r'#?[\w-]+(?:\([\w\s,.%/+-]*\))?')
 
+# a hex colour without its number sign, which SRT players also read
+_BARE_HEX = re.compile(r'[0-9a-f]{6}')
+
 # a {\anN} tag, which places the cue as the keys of a numeric keypad
 _POSITION_TAG = re.compile(r'\{\\an([1-9])\}')
 
@@ -581,6 +584,8 @@ def _colour_class(
 
     The class is named from the colour, as ``color-ff0000`` for
     ``#ff0000``, with a number added when another colour has the name.
+    Six hex digits without a number sign are read as a hex colour, as CSS
+    needs the sign.
 
     :param attributes: the attributes of the font tag
     :param classes: the classes of the colours, which a new colour is
@@ -595,6 +600,8 @@ def _colour_class(
     words = re.findall(r'[^\W_]+', colour)
     if not words or not _COLOUR_VALUE.fullmatch(colour):
         return None
+    if _BARE_HEX.fullmatch(colour):
+        colour = f'#{colour}'
 
     if colour not in classes:
         name = base = 'color-' + '-'.join(words)
