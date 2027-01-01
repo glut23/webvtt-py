@@ -1169,6 +1169,24 @@ class TestReadMarkup(unittest.TestCase):
             '::cue(.color-blue) {', '  color: blue;', '}'
             ])])
 
+    def test_font_colour_hex_without_number_sign(self):
+        captions, styles, _ = self.parse(
+            '<font color="FF8000">a</font> <font color=#ff8000>b</font>',
+            '<font color=102030>c</font> <font color="fade">d</font>'
+            )
+
+        self.assertEqual(
+            [c.raw_text for c in captions],
+            ['<c.color-ff8000>a</c> <c.color-ff8000>b</c>',
+             '<c.color-102030>c</c> <c.color-fade>d</c>']
+            )
+        # only six digits are taken as a hex colour
+        self.assertEqual(styles, [Style([
+            '::cue(.color-ff8000) {', '  color: #ff8000;', '}',
+            '::cue(.color-102030) {', '  color: #102030;', '}',
+            '::cue(.color-fade) {', '  color: fade;', '}'
+            ])])
+
     def test_no_style_without_colours(self):
         captions, styles, _ = self.parse('<b>bold</b>', '<font face="x">y')
 
@@ -1278,12 +1296,13 @@ class TestReadMarkup(unittest.TestCase):
 
     def test_class_names_of_colours_kept_apart(self):
         captions, styles, _ = self.parse(
-            '<font color="#ff0000">a</font> <font color="ff0000">b</font>'
+            '<font color="rgb(1, 2, 3)">a</font> '
+            '<font color="rgb(1 2 3)">b</font>'
             )
 
         self.assertEqual(
             captions[0].raw_text,
-            '<c.color-ff0000>a</c> <c.color-ff0000-2>b</c>'
+            '<c.color-rgb-1-2-3>a</c> <c.color-rgb-1-2-3-2>b</c>'
             )
         self.assertEqual(len(styles[0].lines), 6)
 
